@@ -277,7 +277,7 @@ def check_structure(out: Path, base: str, origin: str, version: str) -> list[str
             allowed = (
                 external in assets.values()
                 or external.startswith(f"{build_site.REPO}/blob/main/README")
-                or external in {build_site.REPO, f"{build_site.REPO}/releases", f"{build_site.REPO}/releases/tag/v{version}"}
+                or external in {build_site.REPO, f"{build_site.REPO}/releases", build_site.WEBSITE, build_site.NEWS}
                 or external.startswith("https://en.wikipedia.org/wiki/Total_Annihilation")
             )
             if external.startswith(f"{origin}{base}/") or external == f"{origin}{base}/":

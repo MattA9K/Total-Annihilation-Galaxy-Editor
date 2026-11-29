@@ -25,6 +25,11 @@ import tempfile
 from pathlib import Path
 
 REPO = "https://github.com/MattA9K/Total-Annihilation-Galaxy-Editor"
+# From 1.2.0 the downloads are hosted on the Galaxy Editor website: each package bundles a 2.39 GB tileset, more than
+# GitHub allows for a release file. The download buttons open the website's Galaxy Editor page, and the release notes
+# link opens its news page.
+WEBSITE = "https://blackcatsoftware.net/#!/GalaxyEditorMain"
+NEWS = "https://blackcatsoftware.net/GalaxyEditor/News"
 DEFAULT_ORIGIN = "https://matta9k.github.io"
 DEFAULT_BASE = "/Total-Annihilation-Galaxy-Editor"
 
@@ -146,13 +151,8 @@ def read_version(root: Path) -> str:
 
 
 def release_assets(version: str) -> dict[str, str]:
-    prefix = f"{REPO}/releases/download/v{version}"
-    return {
-        "macos": f"{prefix}/GalaxyEditor-{version}-macos.dmg",
-        "windows": f"{prefix}/GalaxyEditor-{version}-windows-x64.zip",
-        "linux": f"{prefix}/GalaxyEditor-{version}-linux-x64.tar.gz",
-        "deb": f"{prefix}/galaxy-editor_{version}_amd64.deb",
-    }
+    # Every package is downloaded from the website's Galaxy Editor page.
+    return {"macos": WEBSITE, "windows": WEBSITE, "linux": WEBSITE, "deb": WEBSITE}
 
 
 def asset_names(version: str) -> dict[str, str]:
@@ -165,16 +165,12 @@ def asset_names(version: str) -> dict[str, str]:
 
 
 def deb_commands(version: str, assets: dict[str, str]) -> str:
-    return (
-        f"wget {assets['deb']}\n"
-        f"sudo apt install ./{asset_names(version)['deb']}"
-    )
+    return f"sudo apt install ./{asset_names(version)['deb']}"
 
 
 def archive_commands(version: str, assets: dict[str, str]) -> str:
     folder = f"GalaxyEditor-{version}-linux-x64"
     return (
-        f"wget {assets['linux']}\n"
         f"tar -xzf {folder}.tar.gz\n"
         f"cd {folder}\n"
         "./galaxy-editor"
@@ -514,7 +510,7 @@ def render_page(context: dict) -> str:
     description = plain(readme["intro"][0]) + " " + plain(readme["intro"][1])
     readme_url = f"{REPO}/blob/main/{locale['readme']}"
     releases_url = f"{REPO}/releases"
-    tag_url = f"{REPO}/releases/tag/v{version}"
+    tag_url = NEWS
     releases_html = inline(strings["releases_sentence"].replace("{releases}", releases_url))
     features = []
     for feature_title, feature_body in readme["features"]:
