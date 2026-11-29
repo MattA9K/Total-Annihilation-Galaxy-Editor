@@ -3,10 +3,22 @@
 # change list for that tag. Every tag keeps the install instructions.
 set -eu
 version=${1:?version}
+# From 1.2.0 the packages also carry TA_Features_2013.ccx, the trees, rocks and
+# other features the random map generator places.
+case "$version" in
+  1.0.*|1.1.*)
+    companions="The macOS disk image, the Windows zip, and the Linux archive each include \`GE-Favorites-RandomMapGeneratorTiles.hpi\` beside the app. The tile brush reads that tileset, so leave it next to \`GalaxyEditor.app\`, \`GalaxyEditor.exe\`, or \`galaxy-editor\`. \`GreenWorld.hpi\` is included the same way."
+    debNote="The \`.deb\` does not include the two \`.hpi\` files. Those stay in the Linux archive, beside the program."
+    ;;
+  *)
+    companions="The macOS disk image, the Windows zip, and the Linux archive each include \`GE-Favorites-RandomMapGeneratorTiles.hpi\`, \`GreenWorld.hpi\`, and \`TA_Features_2013.ccx\` beside the app. The tile brush reads the first, and the random map generator places the trees, rocks and other features of the last, so leave them next to \`GalaxyEditor.app\`, \`GalaxyEditor.exe\`, or \`galaxy-editor\`."
+    debNote="The \`.deb\` does not include the \`.hpi\` and \`.ccx\` files. Those stay in the Linux archive, beside the program."
+    ;;
+esac
 cat <<EOF
 Galaxy Editor ${version}
 
-The macOS disk image, the Windows zip, and the Linux archive each include \`GE-Favorites-RandomMapGeneratorTiles.hpi\` beside the app. The tile brush reads that tileset, so leave it next to \`GalaxyEditor.app\`, \`GalaxyEditor.exe\`, or \`galaxy-editor\`. \`GreenWorld.hpi\` is included the same way.
+${companions}
 
 On macOS, open the disk image and drag the Galaxy Editor folder to Applications. The app is built for Apple silicon. On Windows, unzip the archive and run \`GalaxyEditor.exe\`. On Linux, unpack the archive and run \`./galaxy-editor\`. The Linux build is a 64-bit program for a desktop with OpenGL and zlib, such as Ubuntu 22.04 or newer.
 
@@ -17,8 +29,39 @@ wget https://github.com/MattA9K/Total-Annihilation-Galaxy-Editor/releases/downlo
 sudo apt install ./galaxy-editor_${version}_amd64.deb
 \`\`\`
 
-\`apt\` installs the command \`galaxy-editor\` and pulls in zlib, OpenGL, X11, and Zenity. The \`.deb\` does not include the two \`.hpi\` files. Those stay in the Linux archive, beside the program.
+\`apt\` installs the command \`galaxy-editor\` and pulls in zlib, OpenGL, X11, and Zenity. ${debNote}
 EOF
+
+if [ "$version" = "1.2.0" ]; then
+  cat <<EOF
+
+Release notes are also on the website: https://blackcatsoftware.net/GalaxyEditor/News
+
+## Sea level and tileset heights
+
+The default sea level of new maps is now 50 instead of 75, and every height in the random map tileset moved down to match. GreenWorld's high ground used to be Base-219 and is now Base-194, and Mars's high ground went from 255 to 230. That leaves room under Total Annihilation's maximum height of 255 for tall hills and mountains on high ground in future updates. Map > Lower Heights for Sea Level 50 moves an older map down the same way.
+
+## New
+
+**Random Map Generator.** File > Random Map Generator makes random maps from Random Map Scripts (RMS), in the syntax Age of Empires II uses, with syntax highlighting in the script editor. Each example script is its own file in \`assets/rms\`: Continental, Coastal, Mountain Pass, Ghost Lake, MegaRandom, Toxic Delta, Islands, Black Forest, Arabia, Frostfall Reach, and the new Iron Metropolis for Metal. Scripts place trees, rocks, geothermal vents, and metal deposits. A full reference for writing scripts is in \`docs/RandomMapScripts.md\`.
+
+**Auto Metal.** A new button adds invisible metal resource nodes on top of every metal tile on the map. It snaps to the 8 x 8 grid, and feature borders are more accurate. It needs \`TA_Features_2013.ccx\`, which now comes with the app.
+
+**Tile Brush.** Any two water types blend into each other, so you can put Mars islands in a GreenWorld ocean. The Archipelago and GreenWorld slope tool no longer misbehaves when pieces are missing. The Grid menu's Brush corners setting shows each cell's paint type. Tilesets are cached and load in the background, with a circular progress indicator, and Evergreen no longer rebuilds its catalogue on every button switch. An infinite-loop bug is fixed, and the window layout was tweaked.
+
+**New tilesets in the Tile Brush.**
+
+- **Evergreen:** two grasses, shallows, coasts, and blends into every other water. Plateaus with cliffs, slope buttons between them, Island, Island Large, Pool, Hill, and Hill Large buttons that work on both grasses, and rivers with bridges.
+- **SnowyEvergreen:** snow ground, shallows, plateaus, sea cliffs and frozen cliffs, and frozen rivers with ends and corner mouths. Its water blends with WaterWorld water.
+- **WaterWorld:** open water, a Base-1 sea floor and a coral reef with Vertical and Horizontal Reef buttons, a Base-1 Misc 16x16 decoration stamp, and Arm-60 Medium and Large islands.
+- **Quagmire:** added as a new tileset.
+- **Metal:** black water with coasts and shallows, Lava-Metal coasts, wall brushes, bridges on black-water coasts, and coastal cliffs.
+- **Lava:** cracked dry lava and Lava islands.
+- **GreenWorld:** Mountains-60, and Pool Small, which goes on Base-60 or Base-194 and takes the height of the ground it is placed on.
+
+**Other features.** The minimap can be resized. Labels for vents, metal nodes, rocks, and trees can be shown or hidden. The HPI Editor previews FBI and TDF files as text and PCX files as images. Right-click one or more tiles in the tile sidebar to export them as BMP files, or to copy their names and paths.
+EOF
+fi
 
 if [ "$version" = "1.1.12" ]; then
   cat <<EOF

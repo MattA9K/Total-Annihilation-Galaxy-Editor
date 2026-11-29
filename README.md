@@ -10,38 +10,29 @@ A map editor for [Total Annihilation](https://en.wikipedia.org/wiki/Total_Annihi
 
 Paint tiles, place trees and metal, set player starts, and shape the height of the ground. Maps open and save as `.ufo` files the game can load.
 
+**Website:** [Galaxy Editor at Black Cat Software](https://blackcatsoftware.net/#!/GalaxyEditorMain) · [News and release notes](https://blackcatsoftware.net/GalaxyEditor/News)
+
 ## Download
 
-| Platform | Download |
-| --- | --- |
-| macOS | [GalaxyEditor-1.1.11-macos.dmg](https://github.com/MattA9K/Total-Annihilation-Galaxy-Editor/releases/download/v1.1.11/GalaxyEditor-1.1.11-macos.dmg) |
-| Windows | [GalaxyEditor-1.1.11-windows-x64.zip](https://github.com/MattA9K/Total-Annihilation-Galaxy-Editor/releases/download/v1.1.11/GalaxyEditor-1.1.11-windows-x64.zip) |
-| Linux | [GalaxyEditor-1.1.11-linux-x64.tar.gz](https://github.com/MattA9K/Total-Annihilation-Galaxy-Editor/releases/download/v1.1.11/GalaxyEditor-1.1.11-linux-x64.tar.gz) |
-| Debian / Ubuntu | [galaxy-editor_1.1.11_amd64.deb](https://github.com/MattA9K/Total-Annihilation-Galaxy-Editor/releases/download/v1.1.11/galaxy-editor_1.1.11_amd64.deb) |
+Galaxy Editor 1.2.0 is available from the [Galaxy Editor website](https://blackcatsoftware.net/#!/GalaxyEditorMain), for macOS (Apple silicon), Windows (64-bit), and Linux (64-bit, as a portable archive or a `.deb` for Debian and Ubuntu). From 1.2.0 the downloads are larger than GitHub allows, so they are hosted there. Earlier versions are on the [Releases page](https://github.com/MattA9K/Total-Annihilation-Galaxy-Editor/releases).
 
-On macOS, open the disk image and drag the Galaxy Editor folder to your Applications folder. On Windows, unzip the archive and run `GalaxyEditor.exe`. On Linux, install the `.deb` below or unpack the archive and run `./galaxy-editor`. The disk image, the zip, and the tar.gz include `GE-Favorites-RandomMapGeneratorTiles.hpi` beside the app. The tile brush reads that tileset, so keep the file next to `GalaxyEditor.app`, `GalaxyEditor.exe`, or `galaxy-editor`. `GreenWorld.hpi` is included the same way. The `.deb` does not include those two files. The first time it starts, Galaxy Editor asks which language to use, then where Total Annihilation is installed. Every release is listed on the [Releases page](https://github.com/MattA9K/Total-Annihilation-Galaxy-Editor/releases).
+On macOS, open the disk image and drag the Galaxy Editor folder to your Applications folder. On Windows, unzip the archive and run `GalaxyEditor.exe`. On Linux, install the `.deb` below or unpack the archive and run `./galaxy-editor`. The disk image, the zip, and the tar.gz include `GE-Favorites-RandomMapGeneratorTiles.hpi`, `GreenWorld.hpi`, and `TA_Features_2013.ccx` beside the app. The Tile Brush reads the tileset, and the random map generator and Auto Metal use the features in `TA_Features_2013.ccx`, so keep all three next to `GalaxyEditor.app`, `GalaxyEditor.exe`, or `galaxy-editor`. The `.deb` does not include those files. The first time it starts, Galaxy Editor asks which language to use, then where Total Annihilation is installed.
 
 ### Linux
 
 Debian and Ubuntu install the command `galaxy-editor` from the package. `apt` pulls in zlib, OpenGL, X11, and Zenity. Launch it from the application menu or by running `galaxy-editor`.
 
 ```bash
-wget https://github.com/MattA9K/Total-Annihilation-Galaxy-Editor/releases/download/v1.1.11/galaxy-editor_1.1.11_amd64.deb
-sudo apt install ./galaxy-editor_1.1.11_amd64.deb
+sudo apt install ./galaxy-editor_1.2.0_amd64.deb
 ```
 
-The portable archive is the same program, with `GE-Favorites-RandomMapGeneratorTiles.hpi` and `GreenWorld.hpi` beside it:
+The portable archive is the same program, with `GE-Favorites-RandomMapGeneratorTiles.hpi`, `GreenWorld.hpi`, and `TA_Features_2013.ccx` beside it:
 
 ```bash
-wget https://github.com/MattA9K/Total-Annihilation-Galaxy-Editor/releases/download/v1.1.11/GalaxyEditor-1.1.11-linux-x64.tar.gz
-tar -xzf GalaxyEditor-1.1.11-linux-x64.tar.gz
-cd GalaxyEditor-1.1.11-linux-x64
+tar -xzf GalaxyEditor-1.2.0-linux-x64.tar.gz
+cd GalaxyEditor-1.2.0-linux-x64
 ./galaxy-editor
 ```
-
-<p align="center">
-  <img src="Screenshot.png" alt="Galaxy Editor open on a large map, with the tileset sidebar, a height tooltip, and the minimap" width="920">
-</p>
 
 ## What you can do
 

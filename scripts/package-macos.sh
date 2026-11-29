@@ -1,13 +1,16 @@
 #!/bin/sh
 # Apple silicon disk image. The volume is "Install Galaxy Editor" and holds
-# the Galaxy Editor folder (app plus tileset archives) and an Applications link,
+# the Galaxy Editor folder (app plus tileset and feature archives) and an Applications link,
 # the same layout as the v1.1.2 image.
 set -eu
 cd "$(dirname "$0")/.."
 version=$(tr -d '[:space:]' < VERSION)
-test -d build/GalaxyEditor.app
+# The build folder to package; BUILD_DIR picks another, such as a release build kept apart from the everyday one.
+build=${BUILD_DIR:-build}
+test -d "$build"/GalaxyEditor.app
 test -f GE-Favorites-RandomMapGeneratorTiles.hpi
 test -f GreenWorld.hpi
+test -f TA_Features_2013.ccx
 stage=$(mktemp -d)
 workdir=$(mktemp -d)
 device=""
@@ -20,8 +23,8 @@ cleanup() {
 trap cleanup EXIT
 folder="$stage/Galaxy Editor"
 mkdir -p "$folder"
-cp -R build/GalaxyEditor.app "$folder/"
-cp GE-Favorites-RandomMapGeneratorTiles.hpi GreenWorld.hpi "$folder/"
+cp -R "$build"/GalaxyEditor.app "$folder/"
+cp GE-Favorites-RandomMapGeneratorTiles.hpi GreenWorld.hpi TA_Features_2013.ccx "$folder/"
 ln -s /Applications "$stage/Applications"
 # hdiutil's automatic size leaves no spare blocks, so copying the favorites
 # archive onto the image fails even when the runner disk has room.

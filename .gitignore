@@ -2,11 +2,13 @@
 # editor, and the tileset archives used while running Galaxy Editor.
 /build/
 /build-windows/
+/build-release-*/
 *.deb
 
 # Tileset archives fetched for portable packages. They ship in GitHub
 # releases and are not source.
 *.hpi
+*.ccx
 /GalaxyEditor-*/
 /GalaxyEditor-*.tar.gz
 /GalaxyEditor-*.zip
