@@ -33,7 +33,8 @@ struct MapSettings {
     int tidalStrength = 20;
     int solarStrength = 20;
     int gravity = 112;
-    int seaLevel = 75;
+    // New maps start at sea level 50, the level the random map tileset's grounds are made for (core/HeightShift.hpp).
+    int seaLevel = 50;
     int surfaceMetal = 3;
     int mohoMetal = 30;
     bool lavaWorld = false;

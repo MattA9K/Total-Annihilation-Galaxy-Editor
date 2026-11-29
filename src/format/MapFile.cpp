@@ -1210,7 +1210,8 @@ LoadedMap createBlankMap(int tileWidth, int tileHeight) {
     map.missionName = "Untitled Map";
     map.tileWidth = tileWidth;
     map.tileHeight = tileHeight;
-    map.seaLevel = 75;
+    // The level the random map tileset's grounds are made for (core/HeightShift.hpp).
+    map.seaLevel = 50;
     map.tileCount = 1;
     map.indices.assign(tiles, 0);
     map.tileImages.assign(1024, 0x64);
@@ -1746,8 +1747,11 @@ std::uint8_t lerpByte(int from, int to, float t) {
 }
 
 void heightColor(int height, int seaLevel, std::uint8_t& red, std::uint8_t& green, std::uint8_t& blue) {
-    // Stops are absolute heights. Water runs from blue at 0 to blue-green at 75.
-    // Height 76 is one above the usual sea level and starts over at dark green.
+    // Stops are absolute heights, for sea level 50 (core/HeightShift.hpp). Deep water runs from dark navy at 0
+    // through royal blue to sapphire at 39. Shallow water, 40 to 50, which ground units can walk through, runs from
+    // cerulean to baby blue. Height 51, one above sea level, starts over at dark green, and the land colours are
+    // where they were before the tileset moved down by 25, so each ground keeps its colour: Metal's plateau at 114
+    // is yellow and its high ground at 194 red.
     (void)seaLevel;
     const int h = std::clamp(height, 0, 255);
     struct Stop {
@@ -1756,20 +1760,25 @@ void heightColor(int height, int seaLevel, std::uint8_t& red, std::uint8_t& gree
         int green;
         int blue;
     };
-    const Stop water[] = {
-        {0, 24, 64, 220},
-        {75, 20, 176, 168},
+    const Stop deep[] = {
+        {0, 0, 0, 90},
+        {20, 65, 105, 225},
+        {39, 15, 82, 186},
+    };
+    const Stop shallow[] = {
+        {40, 42, 82, 190},
+        {50, 137, 207, 240},
     };
     const Stop land[] = {
-        {76, 10, 72, 22},
-        {125, 150, 196, 36},
-        {139, 236, 214, 32},
-        {175, 236, 128, 24},
-        {219, 214, 32, 28},
-        {255, 156, 48, 214},
+        {51, 10, 72, 22},
+        {100, 150, 196, 36},
+        {114, 236, 214, 32},
+        {150, 236, 128, 24},
+        {194, 214, 32, 28},
+        {230, 156, 48, 214},
     };
-    const Stop* stops = h <= 75 ? water : land;
-    const int count = h <= 75 ? 2 : 6;
+    const Stop* stops = h <= 39 ? deep : h <= 50 ? shallow : land;
+    const int count = h <= 39 ? 3 : h <= 50 ? 2 : 6;
     int index = 0;
     while (index + 1 < count && h > stops[index + 1].height) {
         ++index;

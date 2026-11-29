@@ -1,4 +1,6 @@
+#include "core/HeightShift.hpp"
 #include "core/RandomMap.hpp"
+#include "core/PieceFolders.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -172,7 +174,7 @@ private:
     int terrainOf(const RmsValue& value, int line) {
         const int terrain = names_.find ? names_.find(value.text) : -1;
         if (terrain < 0) {
-            note(line, "\"" + value.text + "\" is not a terrain. Terrain names look like GREENWORLD_BASE-85.");
+            note(line, "\"" + value.text + "\" is not a terrain. Terrain names look like GREENWORLD_BASE-60.");
         }
         return terrain;
     }
@@ -707,8 +709,8 @@ private:
 
     // ---------------------------------------------------------------- cliffs
 
-    // <CLIFF_GENERATION> draws short ridges of high ground, such as GREENWORLD_BASE-219
-    // across GREENWORLD_BASE-85, so the Tile Brush gives each one cliff faces. Lengths
+    // <CLIFF_GENERATION> draws short ridges of high ground, such as GREENWORLD_BASE-194
+    // across GREENWORLD_BASE-60, so the Tile Brush gives each one cliff faces. Lengths
     // and distances are script tiles, game-size squares, like every other distance.
     // As in the game, cliffs come before terrain, which keeps its spacing from them,
     // and connections go round them. They stay off player start areas and coasts.
@@ -852,7 +854,7 @@ private:
         outcome_.cliffs = made;
         if (made < wanted) {
             note(line, "<CLIFF_GENERATION> drew " + std::to_string(made) + " of " + std::to_string(wanted)
-                           + (made == 0 ? " cliffs: it needs open ground that has high ground of its own, such as GREENWORLD_BASE-85."
+                           + (made == 0 ? " cliffs: it needs open ground that has high ground of its own, such as GREENWORLD_BASE-60."
                                         : " cliffs: there was no more room."));
         }
     }
@@ -2837,7 +2839,8 @@ RandomMapTiles::RandomMapTiles(const std::vector<TilesetSection>& sections) {
             paint.world = section.category;
             paint.name = section.name;
             paint.height = height;
-            paint.terrain = upper(section.category) + "_" + upper(section.name);
+            // Scripts name a base by where it stands now: GreenWorld Base-85 is GREENWORLD_BASE-60 (see HeightShift.hpp).
+            paint.terrain = upper(section.category) + "_" + upper(shiftedHeightText(section.name));
             paint.sectionPath = section.archivePath;
             paints_.push_back(std::move(paint));
         } else if (world == "basetilebrushstrokes") {
@@ -2930,41 +2933,73 @@ std::vector<const RandomMapSection*> RandomMapTiles::strokes(const RandomMapPain
     return found;
 }
 
-std::string RandomMapTiles::pieceName(const BrushGraph& graph, const std::vector<int>& levels, const std::array<int, 4>& corners) const {
-    std::string world;
-    bool oneWorld = true;
-    for (const int corner : corners) {
-        const std::string here = lower(paints_[static_cast<std::size_t>(levels[static_cast<std::size_t>(corner)])].world);
-        if (world.empty()) {
-            world = here;
-        } else if (world != here) {
-            oneWorld = false;
-        }
+namespace {
+
+// What a cell's corners have in common, for finding its piece: whether they all belong to one family of folders,
+// one world or two filed together (Evergreen and Evergreen2, Metal and Metal2, Lava's Base-41 beside Metal's
+// Base-85), the word its coasts use for the sea, and the folder its piece comes from (core/PieceFolders.hpp).
+struct CellFamily {
+    bool family = false;
+    std::string liquid = "Water";
+    std::string folder;
+};
+
+CellFamily cellFamily(const RandomMapTiles& tiles, const BrushGraph& graph, const std::vector<int>& levels, const std::array<int, 4>& corners) {
+    CellFamily cell;
+    const auto paintAt = [&](int corner) -> const RandomMapPaint& { return tiles.paints()[static_cast<std::size_t>(levels[static_cast<std::size_t>(corner)])]; };
+    const auto inFamily = [&](const std::function<bool(const RandomMapPaint&)>& test) {
+        return std::all_of(corners.begin(), corners.end(), [&](int corner) { return test(paintAt(corner)); });
+    };
+    const std::string world = lower(paintAt(corners[0]).world);
+    const bool oneWorld = inFamily([&](const RandomMapPaint& paint) { return lower(paint.world) == world; });
+    const bool evergreen = inFamily([](const RandomMapPaint& paint) { return lower(paint.world) == "evergreen" || lower(paint.world) == "evergreen2"; });
+    const bool metal = inFamily([](const RandomMapPaint& paint) { return lower(paint.world) == "metal" || lower(paint.world) == "metal2"; });
+    bool lavaLiquid = false;
+    bool metalGround = false;
+    const bool lavaMetalOnly = inFamily([&](const RandomMapPaint& paint) {
+        const bool lava = lower(paint.world) == "lava" && paint.height == 41;
+        const bool metal85 = lower(paint.world) == "metal" && paint.height == 85;
+        lavaLiquid = lavaLiquid || lava;
+        metalGround = metalGround || metal85;
+        return lava || metal85;
+    });
+    const bool lavaMetalCoast = lavaLiquid && metalGround && lavaMetalOnly;
+    cell.family = oneWorld || evergreen || metal || lavaMetalCoast;
+    if (!cell.family) {
+        return cell;
     }
-    return brushPieceName(graph, corners, oneWorld ? liquidOf(world) : std::string("Water"));
+    const int low = *std::min_element(corners.begin(), corners.end());
+    const int high = *std::max_element(corners.begin(), corners.end());
+    // Lava-Metal's coasts are named for water, whichever world is armed.
+    cell.liquid = lavaMetalCoast ? std::string("Water") : tiles.liquidOf(paintAt(low).world);
+    std::array<PieceCorner, 4> folderCorners;
+    for (std::size_t k = 0; k < 4; ++k) {
+        folderCorners[k] = PieceCorner{paintAt(corners[k]).world, paintAt(corners[k]).height};
+    }
+    cell.folder = brushPieceFolder(folderCorners, PieceCorner{paintAt(low).world, paintAt(low).height}, PieceCorner{paintAt(high).world, paintAt(high).height},
+                                   graph.style(low, high), paintAt(low).world);
+    return cell;
+}
+
+}  // namespace
+
+std::string RandomMapTiles::pieceName(const BrushGraph& graph, const std::vector<int>& levels, const std::array<int, 4>& corners) const {
+    return brushPieceName(graph, corners, cellFamily(*this, graph, levels, corners).liquid);
 }
 
 std::vector<const RandomMapSection*> RandomMapTiles::pieces(const BrushGraph& graph, const std::vector<int>& levels,
                                                             const std::array<int, 4>& corners) const {
     std::vector<const RandomMapSection*> found;
-    const std::string piece = pieceName(graph, levels, corners);
+    const CellFamily cell = cellFamily(*this, graph, levels, corners);
+    const std::string piece = brushPieceName(graph, corners, cell.liquid);
     if (piece.empty()) {
         return found;
     }
-    // A cell inside one world uses that world's pieces. Blends between worlds
-    // live in BlendTiles/Shared and BlendTiles/3-Way.
-    std::string world;
-    bool oneWorld = true;
-    for (const int corner : corners) {
-        const std::string here = lower(paints_[static_cast<std::size_t>(levels[static_cast<std::size_t>(corner)])].world);
-        if (world.empty()) {
-            world = here;
-        } else if (world != here) {
-            oneWorld = false;
-        }
-    }
+    // A cell inside one family of folders takes its piece from the folder the Tile Brush would use. Blends between
+    // worlds live in BlendTiles/Shared and BlendTiles/3-Way, which every cell may use.
     for (const RandomMapSection& section : pieces_) {
-        const bool usable = sharedCategory(section.category) || (oneWorld && categoryIsWorld(section.category, world));
+        const bool usable = sharedCategory(section.category)
+            || (cell.family && (lower(section.category) == lower(cell.folder) || categoryIsWorld(section.category, cell.folder)));
         if (usable && transitionVariation(section.name, piece) >= 0) {
             found.push_back(&section);
         }
@@ -3079,7 +3114,8 @@ RandomMapStampPlan planRandomMapStamps(const RandomMapTiles& tiles, const std::v
 namespace galaxy {
 
 std::string stampBrushScriptName(std::string_view world, std::string_view button) {
-    std::string name = upper(world) + "_" + upper(button);
+    // Heights as they stand now, as for the bases: Hill-85 16x16 is HILL-60_16X16 (see HeightShift.hpp).
+    std::string name = upper(world) + "_" + upper(shiftedHeightText(button));
     for (char& character : name) {
         if (character == ' ') {
             character = '_';
@@ -3175,7 +3211,7 @@ std::vector<RandomMapStamp> planStampBrushes(const RmsScript& script, const Rand
         const RmsCommand& command = script.commands[index];
         const RmsAttribute* attribute = command.find("base_terrain");
         if (attribute == nullptr || attribute->args.empty()) {
-            messages.push_back(RmsMessage{command.line, "create_elevation needs base_terrain here, such as GREENWORLD_BASE-85: its hills are the ground's own."});
+            messages.push_back(RmsMessage{command.line, "create_elevation needs base_terrain here, such as GREENWORLD_BASE-60: its hills are the ground's own."});
             continue;
         }
         Job job{index, RandomMapStampBrush{"create_elevation", upper(attribute->args[0].text), {}}, true};

@@ -54,6 +54,7 @@ enum class Text : int {
     TileOpacity,
     MapSettings,
     ResizeMap,
+    LowerForSeaLevel50,
     FitMap,
     ActualSize,
     Grid,

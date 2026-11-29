@@ -16,7 +16,7 @@ base_terrain GREENWORLD_BASE-0
 
 /* The northern glacier, kept in the top third of the map. */
 create_land {
-  terrain_type ICE_BASE-85
+  terrain_type ICE_BASE-60
   land_position 50 14
   base_size 2
   land_percent 18
@@ -30,7 +30,7 @@ create_land {
 
 /* Tundra: a belt of cold grassland below the ice. */
 create_land {
-  terrain_type GREENWORLD_BASE-85
+  terrain_type GREENWORLD_BASE-60
   land_position 50 34
   base_size 1
   land_percent 9
@@ -43,7 +43,7 @@ create_land {
 
 /* The desert heart of the continent. */
 create_land {
-  terrain_type DESERT_BASE-80
+  terrain_type DESERT_BASE-55
   land_position 50 52
   base_size 2
   land_percent 16
@@ -57,7 +57,7 @@ create_land {
 
 /* Southern grassland. */
 create_land {
-  terrain_type GREENWORLD_BASE-85
+  terrain_type GREENWORLD_BASE-60
   land_position 50 78
   base_size 2
   land_percent 17
@@ -70,7 +70,7 @@ create_land {
 
 /* A jungle in the south-west. */
 create_land {
-  terrain_type LUSH_BASE-77
+  terrain_type LUSH_BASE-52
   land_position 17 81
   base_size 1
   land_percent 7
@@ -83,7 +83,7 @@ create_land {
 
 /* The volcano in the south-east. */
 create_land {
-  terrain_type LAVA_BASE-86
+  terrain_type LAVA_BASE-61
   land_position 83 82
   base_size 1
   land_percent 5
@@ -96,8 +96,8 @@ create_land {
 
 <TERRAIN_GENERATION>
 /* Ice ridges: long, ragged high ground behind cliffs. */
-create_terrain ICE_BASE-170 {
-  base_terrain ICE_BASE-85
+create_terrain ICE_BASE-145 {
+  base_terrain ICE_BASE-60
   land_percent 6
   number_of_clumps 5
   clumping_factor 4
@@ -105,54 +105,54 @@ create_terrain ICE_BASE-170 {
 }
 
 /* Mesas rising out of the sand. */
-create_terrain DESERT_BASE-155 {
-  base_terrain DESERT_BASE-80
+create_terrain DESERT_BASE-130 {
+  base_terrain DESERT_BASE-55
   land_percent 3
   number_of_clumps 3
   spacing_to_other_terrain_types 1
 }
 
 /* Oases: shallow pools in the desert. */
-create_terrain DESERT_BASE-68 {
-  base_terrain DESERT_BASE-80
+create_terrain DESERT_BASE-43 {
+  base_terrain DESERT_BASE-55
   number_of_tiles 4
   number_of_clumps 2
   spacing_to_other_terrain_types 1
 }
 
 /* Rolling hills in the southern grassland. */
-create_terrain GREENWORLD_BASE-219 {
-  base_terrain GREENWORLD_BASE-85
+create_terrain GREENWORLD_BASE-194 {
+  base_terrain GREENWORLD_BASE-60
   land_percent 2
   number_of_clumps 3
   spacing_to_other_terrain_types 2
 }
 
 /* Lakes. */
-create_terrain GREENWORLD_BASE-68 {
-  base_terrain GREENWORLD_BASE-85
+create_terrain GREENWORLD_BASE-43 {
+  base_terrain GREENWORLD_BASE-60
   number_of_tiles 4
   number_of_clumps 2
   spacing_to_other_terrain_types 1
 }
 
 /* Jungle highlands. */
-create_terrain LUSH_BASE-183 {
-  base_terrain LUSH_BASE-77
+create_terrain LUSH_BASE-158 {
+  base_terrain LUSH_BASE-52
   land_percent 1
   number_of_clumps 1
   spacing_to_other_terrain_types 1
 }
 
 /* The volcano's cone, with a lava lake below it. */
-create_terrain LAVA_BASE-190 {
-  base_terrain LAVA_BASE-86
+create_terrain LAVA_BASE-165 {
+  base_terrain LAVA_BASE-61
   land_percent 1
   number_of_clumps 1
   spacing_to_other_terrain_types 1
 }
-create_terrain LAVA_BASE-41 {
-  base_terrain LAVA_BASE-86
+create_terrain LAVA_BASE-16 {
+  base_terrain LAVA_BASE-61
   number_of_tiles 2
   number_of_clumps 1
 }
@@ -179,7 +179,7 @@ create_object TREES {
 create_object SHRUBS {
   number_of_objects 3
   set_scaling_to_map_size
-  terrain_to_place_on GREENWORLD_BASE-85
+  terrain_to_place_on GREENWORLD_BASE-60
 }
 
 /* Ice chunks scattered over the glacier, and piled on the ridges. */
@@ -194,7 +194,7 @@ create_object ICECHUNKS {
   number_of_groups 1
   group_placement_radius 3
   set_scaling_to_map_size
-  terrain_to_place_on ICE_BASE-170
+  terrain_to_place_on ICE_BASE-145
 }
 
 /* Rocks everywhere: dry rocks in the desert, ice in the north. */
@@ -210,7 +210,7 @@ create_object ROCKS {
 create_object PLANTS {
   number_of_objects 2
   set_scaling_to_map_size
-  terrain_to_place_on DESERT_BASE-80
+  terrain_to_place_on DESERT_BASE-55
 }
 
 /* Jungle undergrowth. */

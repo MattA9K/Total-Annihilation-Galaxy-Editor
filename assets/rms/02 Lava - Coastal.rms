@@ -3,7 +3,7 @@
    every player on it, ringed by a sea of molten lava. Groves stand back from
    the starts, with red Mars dirt and pale Desert ash in patches.
    Galaxy Editor random map script, in the syntax Age of Empires II uses.
-   Terrain names are the Tile Brush bases, such as LAVA_BASE-86, and one tile
+   Terrain names are the Tile Brush bases, such as LAVA_BASE-61, and one tile
    is one square of the map's game size: 16 x 16 map tiles. Sizes from the
    original are scaled down to match, since its tiles are far smaller. */
 
@@ -11,12 +11,12 @@
 random_placement
 
 <LAND_GENERATION>
-base_terrain LAVA_BASE-41
+base_terrain LAVA_BASE-16
 
 /* All the players share one land, zone 1, so it grows into a single shore.
    The original leaves one side's coast a little wider than the other three. */
 create_player_lands {
-  terrain_type LAVA_BASE-86
+  terrain_type LAVA_BASE-61
   start_random
     percent_chance 33
       land_percent 52
@@ -87,8 +87,8 @@ create_player_lands {
 
 <TERRAIN_GENERATION>
 /* Dirt: red Mars ground in broad patches. */
-create_terrain MARS_BASE-85 {
-  base_terrain LAVA_BASE-86
+create_terrain MARS_BASE-60 {
+  base_terrain LAVA_BASE-61
   number_of_clumps 4
   spacing_to_other_terrain_types 1
   land_percent 7
@@ -96,8 +96,8 @@ create_terrain MARS_BASE-85 {
 }
 
 /* Grass3 and Dirt3: small specks of pale Desert ash. */
-create_terrain DESERT_BASE-80 {
-  base_terrain LAVA_BASE-86
+create_terrain DESERT_BASE-55 {
+  base_terrain LAVA_BASE-61
   number_of_clumps 4
   spacing_to_other_terrain_types 0
   land_percent 2
@@ -105,8 +105,8 @@ create_terrain DESERT_BASE-80 {
 }
 
 /* A little high ground behind cliffs. */
-create_terrain LAVA_BASE-190 {
-  base_terrain LAVA_BASE-86
+create_terrain LAVA_BASE-165 {
+  base_terrain LAVA_BASE-61
   number_of_clumps 2
   spacing_to_other_terrain_types 1
   land_percent 2
@@ -114,7 +114,7 @@ create_terrain LAVA_BASE-190 {
 }
 
 /* Lava pools inland. */
-create_terrain LAVA_POOL-86_8X8 {
+create_terrain LAVA_POOL-61_8X8 {
   number_of_clumps 2
   set_scale_by_groups
   set_avoid_player_start_areas 1
@@ -123,7 +123,7 @@ create_terrain LAVA_POOL-86_8X8 {
 <ELEVATION_GENERATION>
 /* A few of Lava's own hill stamps, out of the players' start areas. */
 create_elevation 4 {
-  base_terrain LAVA_BASE-86
+  base_terrain LAVA_BASE-61
   number_of_clumps 4
   set_scale_by_groups
 }
@@ -168,7 +168,7 @@ create_object ARCHIPELAGO_PALMS {
   group_placement_radius 14
   set_tight_grouping
   set_scaling_to_map_size
-  terrain_to_place_on LAVA_BASE-86
+  terrain_to_place_on LAVA_BASE-61
   min_distance_to_players 16
   min_distance_group_placement 10
 }
@@ -177,7 +177,7 @@ create_object ARCHIPELAGO_PALMS {
 create_object ARCHIPELAGO_PALMS {
   number_of_objects 4
   set_place_for_every_player
-  terrain_to_place_on LAVA_BASE-86
+  terrain_to_place_on LAVA_BASE-61
   min_distance_to_players 8
   max_distance_to_players 16
 }
@@ -198,7 +198,7 @@ create_object LAVA_NODES {
 create_object PLANTS {
   number_of_objects 4
   set_scaling_to_map_size
-  terrain_to_place_on MARS_BASE-85
+  terrain_to_place_on MARS_BASE-60
 }
 
 /* Rocks. */

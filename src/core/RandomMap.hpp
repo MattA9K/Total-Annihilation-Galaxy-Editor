@@ -77,18 +77,18 @@ private:
     std::vector<int> nodes_;
 };
 
-// How the generator turns names such as GREENWORLD_BASE-85 into terrains.
+// How the generator turns names such as GREENWORLD_BASE-60 into terrains.
 struct RmsTerrainNames {
     // The terrain for a name, or -1 for a name the tileset does not have.
     std::function<int(std::string_view)> find;
     // What the map is without base_terrain, and a land without terrain_type.
-    // The game uses GRASS; the editor uses GREENWORLD_BASE-85.
+    // The game uses GRASS; the editor uses GREENWORLD_BASE-60.
     int fallback = 0;
     // True for a Tile Brush stamp such as GREENWORLD_HILL-85_8X8. create_terrain with
     // one of these is set aside, and planStampBrushes places it once the map is painted.
     std::function<bool(std::string_view)> isStamp;
     // The high ground a cliff raises from this terrain, in the same world, such as
-    // GREENWORLD_BASE-219 from GREENWORLD_BASE-85. -1 when there is none. Without it
+    // GREENWORLD_BASE-194 from GREENWORLD_BASE-60. -1 when there is none. Without it
     // <CLIFF_GENERATION> is skipped.
     std::function<int(int)> cliffAbove;
 };
@@ -278,7 +278,7 @@ struct RandomMapPaint {
     std::string world;   // the tileset folder, such as GreenWorld
     std::string name;    // such as Base-85
     int height = 0;
-    std::string terrain; // such as GREENWORLD_BASE-85
+    std::string terrain; // such as GREENWORLD_BASE-60
     std::string sectionPath;
 };
 

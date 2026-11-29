@@ -3,7 +3,7 @@
    green sea, every player on it, with forests, Lava dirt patches, Lush grass,
    hills and a few cliffs.
    Galaxy Editor random map script, in the syntax Age of Empires II uses.
-   Terrain names are the Tile Brush bases, such as GREENWORLD_BASE-85, and one tile
+   Terrain names are the Tile Brush bases, such as GREENWORLD_BASE-60, and one tile
    is one square of the map's game size: 16 x 16 map tiles. Sizes from the
    original are scaled down to match, since its tiles are far smaller. */
 
@@ -15,7 +15,7 @@ base_terrain GREENWORLD_BASE-0
 
 /* The heart of the continent. */
 create_land {
-  terrain_type GREENWORLD_BASE-85
+  terrain_type GREENWORLD_BASE-60
   land_percent 10
   base_size 2
   left_border 25
@@ -29,7 +29,7 @@ create_land {
    clear with border_fuzziness 10; squares are so much bigger than its tiles
    that the borders here are a little wider and kept more strictly. */
 create_player_lands {
-  terrain_type GREENWORLD_BASE-85
+  terrain_type GREENWORLD_BASE-60
   land_percent 50
   if TINY_MAP
     base_size 1
@@ -59,13 +59,13 @@ create_player_lands {
 
 <TERRAIN_GENERATION>
 /* Mixing the water: broad shallows out at sea, and a scatter of small ones. */
-create_terrain GREENWORLD_BASE-68 {
+create_terrain GREENWORLD_BASE-43 {
   base_terrain GREENWORLD_BASE-0
   number_of_clumps 3
   spacing_to_other_terrain_types 1
   land_percent 8
 }
-create_terrain GREENWORLD_BASE-68 {
+create_terrain GREENWORLD_BASE-43 {
   base_terrain GREENWORLD_BASE-0
   number_of_clumps 6
   spacing_to_other_terrain_types 1
@@ -73,8 +73,8 @@ create_terrain GREENWORLD_BASE-68 {
 }
 
 /* Dirt: bare Lava ground in broad patches. Players still start on grass. */
-create_terrain QUAGMIRE_BASE-85 {
-  base_terrain GREENWORLD_BASE-85
+create_terrain QUAGMIRE_BASE-60 {
+  base_terrain GREENWORLD_BASE-60
   number_of_clumps 6
   spacing_to_other_terrain_types 1
   land_percent 6
@@ -82,8 +82,8 @@ create_terrain QUAGMIRE_BASE-85 {
 }
 
 /* Grass3: richer Lush grass in small patches. */
-create_terrain EVERGREEN_BASE-85 {
-  base_terrain GREENWORLD_BASE-85
+create_terrain EVERGREEN_BASE-60 {
+  base_terrain GREENWORLD_BASE-60
   number_of_clumps 4
   spacing_to_other_terrain_types 1
   land_percent 3
@@ -91,8 +91,8 @@ create_terrain EVERGREEN_BASE-85 {
 }
 
 /* Dirt3: small specks of Lava ground. */
-create_terrain QUAGMIRE_BASE-85 {
-  base_terrain GREENWORLD_BASE-85
+create_terrain QUAGMIRE_BASE-60 {
+  base_terrain GREENWORLD_BASE-60
   number_of_clumps 4
   spacing_to_other_terrain_types 1
   land_percent 2
@@ -102,13 +102,13 @@ create_terrain QUAGMIRE_BASE-85 {
 <ELEVATION_GENERATION>
 /* Hills: GreenWorld's own hill stamps, out of the players' start areas. */
 create_elevation 7 {
-  base_terrain GREENWORLD_BASE-85
+  base_terrain GREENWORLD_BASE-60
   number_of_clumps 5
   set_scale_by_groups
 }
 
 <CLIFF_GENERATION>
-/* Short cliffs: ridges of GREENWORLD_BASE-219 with cliff faces. Lengths are
+/* Short cliffs: ridges of GREENWORLD_BASE-194 with cliff faces. Lengths are
    squares, and the count grows with the map. */
 min_number_of_cliffs 2
 max_number_of_cliffs 3
@@ -120,12 +120,12 @@ min_distance_cliffs 1
 <CONNECTION_GENERATION>
 /* Shallow fords where the sea divides the players. */
 create_connect_all_players_land {
-  replace_terrain GREENWORLD_BASE-219 GREENWORLD_BASE-85 
+  replace_terrain GREENWORLD_BASE-194 GREENWORLD_BASE-60 
   terrain_cost GREENWORLD_BASE-0 7
-  terrain_cost GREENWORLD_BASE-68 3
-  terrain_cost GREENWORLD_BASE-85 2
-  terrain_cost QUAGMIRE_BASE-85 2
-  terrain_cost EVERGREEN_BASE-85 2
+  terrain_cost GREENWORLD_BASE-43 3
+  terrain_cost GREENWORLD_BASE-60 2
+  terrain_cost QUAGMIRE_BASE-60 2
+  terrain_cost EVERGREEN_BASE-60 2
   terrain_size GREENWORLD_BASE-0 0 0
 }
 
@@ -170,7 +170,7 @@ create_object TREES {
   group_placement_radius 18
   set_tight_grouping
   set_scaling_to_map_size
-  terrain_to_place_on GREENWORLD_BASE-85
+  terrain_to_place_on GREENWORLD_BASE-60
   min_distance_to_players 16
   min_distance_group_placement 10
 }
@@ -182,7 +182,7 @@ create_object ARCHIPELAGO_PALMS {
   group_placement_radius 6
   set_tight_grouping
   set_scaling_to_map_size
-  terrain_to_place_on QUAGMIRE_BASE-85
+  terrain_to_place_on QUAGMIRE_BASE-60
   min_distance_to_players 12
 }
 
@@ -192,7 +192,7 @@ create_object TREES {
   number_of_groups 1
   group_placement_radius 3
   set_scaling_to_map_size
-  terrain_to_place_on EVERGREEN_BASE-85  
+  terrain_to_place_on EVERGREEN_BASE-60  
   min_distance_to_players 12
 }
 
@@ -200,7 +200,7 @@ create_object TREES {
 create_object TREES {
   number_of_objects 4
   set_place_for_every_player
-  terrain_to_place_on GREENWORLD_BASE-85
+  terrain_to_place_on GREENWORLD_BASE-60
   min_distance_to_players 8
   max_distance_to_players 16
 }

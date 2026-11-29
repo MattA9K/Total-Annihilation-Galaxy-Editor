@@ -3,7 +3,7 @@
    palm groves, sandy Archipelago patches, a few Lush oases and ponds, and
    plenty of high ground and cliffs to fight over.
    Galaxy Editor random map script, in the syntax Age of Empires II uses.
-   Terrain names are the Tile Brush bases, such as DESERT_BASE-80, and one tile
+   Terrain names are the Tile Brush bases, such as DESERT_BASE-55, and one tile
    is one square of the map's game size: 16 x 16 map tiles. Sizes from the
    original are scaled down to match, since its tiles are far smaller. */
 
@@ -11,11 +11,11 @@
 random_placement
 
 <LAND_GENERATION>
-base_terrain DESERT_BASE-80
+base_terrain DESERT_BASE-55
 
 /* A clear start for each player, spread across the open desert. */
 create_player_lands {
-  terrain_type DESERT_BASE-80
+  terrain_type DESERT_BASE-55
   land_percent 25
   if TINY_MAP
     base_size 1
@@ -28,13 +28,13 @@ create_player_lands {
 <ELEVATION_GENERATION>
 /* Rolling hills: Desert's own hill stamps, out of the players' start areas. */
 create_elevation 7 {
-  base_terrain DESERT_BASE-80
+  base_terrain DESERT_BASE-55
   number_of_clumps 6
   set_scale_by_groups
 }
 
 <CLIFF_GENERATION>
-/* Cliffs: short ridges of DESERT_BASE-155 with cliff faces. Lengths are
+/* Cliffs: short ridges of DESERT_BASE-130 with cliff faces. Lengths are
    squares, and the count grows with the map. */
 min_number_of_cliffs 3
 max_number_of_cliffs 5
@@ -44,34 +44,34 @@ cliff_curliness 25
 min_distance_cliffs 1
 
 <TERRAIN_GENERATION>
-/* Elevated ground: broad rises of DESERT_BASE-155 behind cliffs. */
-create_terrain DESERT_BASE-155 {
-  base_terrain DESERT_BASE-80
+/* Elevated ground: broad rises of DESERT_BASE-130 behind cliffs. */
+create_terrain DESERT_BASE-130 {
+  base_terrain DESERT_BASE-55
   land_percent 8
   number_of_clumps 4
   spacing_to_other_terrain_types 1
   set_avoid_player_start_areas 1
 }
 
-/* Peaks of DESERT_BASE-230 on the biggest rises. */
-create_terrain DESERT_BASE-230 {
-  base_terrain DESERT_BASE-155
+/* Peaks of DESERT_BASE-205 on the biggest rises. */
+create_terrain DESERT_BASE-205 {
+  base_terrain DESERT_BASE-130
   land_percent 1
   number_of_clumps 2
   spacing_to_other_terrain_types 1
 }
 
 /* Desert: a few patches of lighter Archipelago sand across the dirt. */
-create_terrain ARCHIPELAGO_BASE-78 {
-  base_terrain DESERT_BASE-80
+create_terrain ARCHIPELAGO_BASE-53 {
+  base_terrain DESERT_BASE-55
   land_percent 3
   number_of_clumps 4
   spacing_to_other_terrain_types 1
 }
 
 /* Grass3: small Lush oases. */
-create_terrain LUSH_BASE-77 {
-  base_terrain DESERT_BASE-80
+create_terrain LUSH_BASE-52 {
+  base_terrain DESERT_BASE-55
   land_percent 1
   number_of_clumps 3
   spacing_to_other_terrain_types 1
@@ -80,7 +80,7 @@ create_terrain LUSH_BASE-77 {
 
 /* Ponds out in the desert. */
 create_terrain DESERT_BASE-0 {
-  base_terrain DESERT_BASE-80
+  base_terrain DESERT_BASE-55
   land_percent 1
   number_of_clumps 3
   spacing_to_other_terrain_types 1
@@ -88,7 +88,7 @@ create_terrain DESERT_BASE-0 {
 }
 
 /* Rough ground: Desert's rough patch stamps. */
-create_terrain DESERT_ROUGHS-80_8X8 {
+create_terrain DESERT_ROUGHS-55_8X8 {
   number_of_clumps 3
   set_scale_by_groups
   set_avoid_player_start_areas 1
@@ -135,7 +135,7 @@ create_object TREES {
   group_placement_radius 12
   set_tight_grouping
   set_scaling_to_map_size
-  terrain_to_place_on DESERT_BASE-80
+  terrain_to_place_on DESERT_BASE-55
   min_distance_to_players 18
   min_distance_group_placement 12
 }
@@ -144,7 +144,7 @@ create_object TREES {
 create_object PALMS {
   number_of_objects 4
   set_place_for_every_player
-  terrain_to_place_on DESERT_BASE-80
+  terrain_to_place_on DESERT_BASE-55
   min_distance_to_players 8
   max_distance_to_players 16
 }
@@ -153,7 +153,7 @@ create_object PALMS {
 create_object LUSH_TREES {
   number_of_objects 6
   set_scaling_to_map_size
-  terrain_to_place_on LUSH_BASE-77
+  terrain_to_place_on LUSH_BASE-52
 }
 
 /* Rocks. */

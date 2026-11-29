@@ -4,7 +4,7 @@
    forests, rolling hills and cliffs on the shore, and floes of ice out on
    the lake.
    Galaxy Editor random map script, in the syntax Age of Empires II uses.
-   Terrain names are the Tile Brush bases, such as ICE_BASE-85, and one tile
+   Terrain names are the Tile Brush bases, such as ICE_BASE-60, and one tile
    is one square of the map's game size: 16 x 16 map tiles. Sizes from the
    original are scaled down to match, since its tiles are far smaller. */
 
@@ -12,7 +12,7 @@
 random_placement
 
 <LAND_GENERATION>
-base_terrain ICE_BASE-85
+base_terrain ICE_BASE-60
 
 /* The lake in the middle, a little nearer the top and left edges, as in
    the original. */
@@ -50,7 +50,7 @@ create_land {
 
 /* The players on the snowy shore around it. */
 create_player_lands {
-  terrain_type ICE_BASE-85
+  terrain_type ICE_BASE-60
   land_percent 30
   if TINY_MAP
     base_size 1
@@ -66,13 +66,13 @@ create_player_lands {
 <ELEVATION_GENERATION>
 /* Rolling hills: Ice's own hill stamps, out of the players' start areas. */
 create_elevation 7 {
-  base_terrain ICE_BASE-85
+  base_terrain ICE_BASE-60
   number_of_clumps 6
   set_scale_by_groups
 }
 
 <CLIFF_GENERATION>
-/* Cliffs: short ridges of ICE_BASE-170 with cliff faces. Lengths are
+/* Cliffs: short ridges of ICE_BASE-145 with cliff faces. Lengths are
    squares, and the count grows with the map. */
 min_number_of_cliffs 1
 max_number_of_cliffs 3
@@ -95,7 +95,7 @@ create_terrain ICE_ISLAND-0_8X8 {
 }
 
 /* Frozen pools in the snow. */
-create_terrain ICE_POOLS-85 {
+create_terrain ICE_POOLS-60 {
   number_of_clumps 2
   set_scale_by_groups
   set_avoid_player_start_areas 2
@@ -122,7 +122,7 @@ create_object METAL_NODES {
 create_object METAL_NODES {
   number_of_objects 2
   set_scaling_to_map_size
-  terrain_to_place_on ICE_BASE-85
+  terrain_to_place_on ICE_BASE-60
   min_distance_to_players 36
   temp_min_distance_group_placement 20
 }
@@ -150,7 +150,7 @@ create_object TREES {
   group_placement_radius 12
   set_tight_grouping
   set_scaling_to_map_size
-  terrain_to_place_on ICE_BASE-85
+  terrain_to_place_on ICE_BASE-60
   min_distance_to_players 16
   min_distance_group_placement 10
 }
@@ -161,7 +161,7 @@ create_object TREES {
   group_placement_radius 12
   set_tight_grouping
   set_scaling_to_map_size
-  terrain_to_place_on ICE_BASE-85
+  terrain_to_place_on ICE_BASE-60
   min_distance_to_players 16
   min_distance_group_placement 10
 }
@@ -170,7 +170,7 @@ create_object TREES {
 create_object TREES {
   number_of_objects 8
   set_scaling_to_map_size
-  terrain_to_place_on ICE_BASE-85
+  terrain_to_place_on ICE_BASE-60
   min_distance_to_players 8
 }
 
@@ -178,7 +178,7 @@ create_object TREES {
 create_object TREES {
   number_of_objects 4
   set_place_for_every_player
-  terrain_to_place_on ICE_BASE-85
+  terrain_to_place_on ICE_BASE-60
   min_distance_to_players 8
   max_distance_to_players 16
 }

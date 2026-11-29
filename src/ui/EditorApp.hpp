@@ -361,6 +361,8 @@ private:
     // Whether a section belongs to the armed brush that mixes sizes.
     bool nextMatches(const HillSection& hill) const;
     bool hillCanPlace(int originX, int originY, int width, int height, std::string& refusal) const;
+    int groupBaseUnder(const HillSection& group, int originX, int originY, int width, int height) const;
+    static std::string groupBaseText(const HillSection& group);
     void paintHill(int tileX, int tileY);
     // True when this map tile's picture is the named flat base, or same-world ground closer to it.
     bool tileMatchesBase(int tileX, int tileY, std::string_view world, std::string_view baseName, int baseHeight, bool sameWorldFringe) const;
@@ -403,7 +405,13 @@ private:
         bool selection = false;
         TileSelection selectionBefore;
         TileSelection selectionAfter;
+        // The map's sea level before and after, as Lower Heights for Sea Level 50 changes it.
+        std::optional<int> seaLevelBefore;
+        std::optional<int> seaLevelAfter;
     };
+    // Map > Lower Heights for Sea Level 50: moves a map made for sea level 75 down by 25 with the tileset's rule
+    // (core/HeightShift.hpp) and its sea level with it, as one step that undo takes back.
+    void lowerMapForSeaLevel50();
 
     void rememberPlacement(PlacementChange change);
     void rememberPlacements(std::vector<PlacementChange> changes);
@@ -726,6 +734,10 @@ private:
         std::string baseWorld;
         // False when only the flat base counts, not tiles it shares with a neighbouring height.
         bool baseFringe = true;
+        // Dynamic height: the other bases, by their names' heights, that this section also goes on. Placed on one of
+        // them, every cell is raised by how far that base stands above baseHeight: GreenWorld's Pool Small, made for
+        // Base-85 (60), is raised by 134 on Base-219 (194).
+        std::vector<int> otherBaseHeights;
         std::optional<SectionStamp> stamp;
     };
     std::vector<HillSection> hillSections_;

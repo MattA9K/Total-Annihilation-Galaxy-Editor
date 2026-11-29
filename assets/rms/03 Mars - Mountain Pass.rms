@@ -3,7 +3,7 @@
    with narrow passes winding between them, a little Crystal and Lava ground,
    crystal groves and a few pools.
    Galaxy Editor random map script, in the syntax Age of Empires II uses.
-   Terrain names are the Tile Brush bases, such as MARS_BASE-85, and one tile
+   Terrain names are the Tile Brush bases, such as MARS_BASE-60, and one tile
    is one square of the map's game size: 16 x 16 map tiles. Sizes from the
    original are scaled down to match, since its tiles are far smaller. */
 
@@ -11,11 +11,11 @@
 random_placement
 
 <LAND_GENERATION>
-base_terrain MARS_BASE-85
+base_terrain MARS_BASE-60
 
 /* The whole map is the players' land; mountains fill it below. */
 create_player_lands {
-  terrain_type MARS_BASE-85
+  terrain_type MARS_BASE-60
   land_percent 100
   base_size 1
   border_fuzziness 20
@@ -26,25 +26,25 @@ create_player_lands {
 <ELEVATION_GENERATION>
 /* Foothills: Mars's own hill stamps, out of the players' start areas. */
 create_elevation 5 {
-  base_terrain MARS_BASE-85
+  base_terrain MARS_BASE-60
   number_of_clumps 8
   set_scale_by_groups
 }
 
 <TERRAIN_GENERATION>
 /* The mountains. The original raises its peaks with mountain objects; here
-   they are MARS_BASE-255 high ground behind cliffs, which no unit can climb:
+   they are MARS_BASE-230 high ground behind cliffs, which no unit can climb:
    a few short ranges, then many lone peaks between them. */
-create_terrain MARS_BASE-255 {
-  base_terrain MARS_BASE-85
+create_terrain MARS_BASE-230 {
+  base_terrain MARS_BASE-60
   land_percent 10
   number_of_clumps 2
   set_scale_by_groups
   spacing_to_other_terrain_types 1
   set_avoid_player_start_areas 2
 }
-create_terrain MARS_BASE-255 {
-  base_terrain MARS_BASE-85
+create_terrain MARS_BASE-230 {
+  base_terrain MARS_BASE-60
   land_percent 4
   number_of_clumps 6
   set_scale_by_groups
@@ -54,15 +54,15 @@ create_terrain MARS_BASE-255 {
 
 /* Rocky outcrops: Mars's own feature stamps, where the original has smaller
    mountain objects. */
-create_terrain MARS_FEATURE-85 {
+create_terrain MARS_FEATURE-60 {
   number_of_clumps 3
   set_scale_by_groups
   set_avoid_player_start_areas 1
 }
 
 /* Crystal ground where the original has snow forests. */
-create_terrain CRYSTAL_BASE-85 {
-  base_terrain MARS_BASE-85
+create_terrain CRYSTAL_BASE-60 {
+  base_terrain MARS_BASE-60
   land_percent 4
   number_of_clumps 4
   spacing_to_other_terrain_types 1
@@ -70,8 +70,8 @@ create_terrain CRYSTAL_BASE-85 {
 }
 
 /* Lava ground where the original has snowy grass. */
-create_terrain LAVA_BASE-86 {
-  base_terrain MARS_BASE-85
+create_terrain LAVA_BASE-61 {
+  base_terrain MARS_BASE-60
   land_percent 4
   number_of_clumps 3
   spacing_to_other_terrain_types 1
@@ -79,12 +79,12 @@ create_terrain LAVA_BASE-86 {
 }
 
 /* Pools where the original has frozen ponds, and one of lava. */
-create_terrain MARS_POOL-85_8X8 {
+create_terrain MARS_POOL-60_8X8 {
   number_of_clumps 2
   set_scale_by_groups
   set_avoid_player_start_areas 1
 }
-create_terrain LAVA_POOL-86_8X8 {
+create_terrain LAVA_POOL-61_8X8 {
   number_of_clumps 1
   set_scale_by_groups
 }
@@ -93,12 +93,12 @@ create_terrain LAVA_POOL-86_8X8 {
 /* The passes: where the mountains shut one player off from another, a way is
    cut through them. Open ground is far cheaper, so most passes wind round. */
 create_connect_all_players_land {
-  replace_terrain MARS_BASE-255 MARS_BASE-85
-  terrain_cost MARS_BASE-255 12
-  terrain_cost MARS_BASE-85 1
-  terrain_cost CRYSTAL_BASE-85 1
-  terrain_cost LAVA_BASE-86 1
-  terrain_size MARS_BASE-255 0 0
+  replace_terrain MARS_BASE-230 MARS_BASE-60
+  terrain_cost MARS_BASE-230 12
+  terrain_cost MARS_BASE-60 1
+  terrain_cost CRYSTAL_BASE-60 1
+  terrain_cost LAVA_BASE-61 1
+  terrain_size MARS_BASE-230 0 0
 }
 
 <OBJECTS_GENERATION>
@@ -140,7 +140,7 @@ create_object CRYSTAL_SPIRES {
   number_of_groups 0.3
   set_tight_grouping
   set_scaling_to_map_size
-  terrain_to_place_on CRYSTAL_BASE-85
+  terrain_to_place_on CRYSTAL_BASE-60
 }
 
 /* Boulders strewn through the passes. */
@@ -149,7 +149,7 @@ create_object ROCKS {
   number_of_groups 1
   group_placement_radius 3
   set_scaling_to_map_size
-  terrain_to_place_on MARS_BASE-85
+  terrain_to_place_on MARS_BASE-60
   min_distance_group_placement 10
   min_distance_to_players 12
 }
@@ -158,5 +158,5 @@ create_object ROCKS {
 create_object ROCKS {
   number_of_objects 3
   set_scaling_to_map_size
-  terrain_to_place_on MARS_BASE-255
+  terrain_to_place_on MARS_BASE-230
 }

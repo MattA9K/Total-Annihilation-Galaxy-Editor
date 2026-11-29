@@ -4,7 +4,7 @@
    islands with palm groves, a little GreenWorld grass and Desert ground, and
    shallows in the deep water. No land joins the islands: this is a naval map.
    Galaxy Editor random map script, in the syntax Age of Empires II uses.
-   Terrain names are the Tile Brush bases, such as ARCHIPELAGO_BASE-78, and one tile
+   Terrain names are the Tile Brush bases, such as ARCHIPELAGO_BASE-53, and one tile
    is one square of the map's game size: 16 x 16 map tiles. Sizes from the
    original are scaled down to match, since its tiles are far smaller. */
 
@@ -16,7 +16,7 @@ base_terrain ARCHIPELAGO_BASE-0
 
 /* An island for each player, with open water between every two. */
 create_player_lands {
-  terrain_type ARCHIPELAGO_BASE-78
+  terrain_type ARCHIPELAGO_BASE-53
   land_percent 30
   base_size 1
   left_border 7
@@ -32,7 +32,7 @@ create_player_lands {
    four on bigger ones. The original has more, but its sea is roomier. Each is
    its own land, so the metal below can be put on it by land_id. */
 create_land {
-  terrain_type ARCHIPELAGO_BASE-78
+  terrain_type ARCHIPELAGO_BASE-53
   land_percent 2
   base_size 1
   border_fuzziness 10
@@ -45,7 +45,7 @@ create_land {
   zone 56
 }
 create_land {
-  terrain_type ARCHIPELAGO_BASE-78
+  terrain_type ARCHIPELAGO_BASE-53
   land_percent 2
   base_size 1
   border_fuzziness 10
@@ -59,7 +59,7 @@ create_land {
 }
 if HUGE_MAP
   create_land {
-    terrain_type ARCHIPELAGO_BASE-78
+    terrain_type ARCHIPELAGO_BASE-53
     land_percent 2
     base_size 1
     border_fuzziness 10
@@ -73,7 +73,7 @@ if HUGE_MAP
   }
 elseif GIGANTIC_MAP
   create_land {
-    terrain_type ARCHIPELAGO_BASE-78
+    terrain_type ARCHIPELAGO_BASE-53
     land_percent 2
     base_size 1
     border_fuzziness 10
@@ -86,7 +86,7 @@ elseif GIGANTIC_MAP
     zone 58
   }
   create_land {
-    terrain_type ARCHIPELAGO_BASE-78
+    terrain_type ARCHIPELAGO_BASE-53
     land_percent 2
     base_size 1
     border_fuzziness 10
@@ -100,7 +100,7 @@ elseif GIGANTIC_MAP
   }
 elseif MAPSIZE_GIANT
   create_land {
-    terrain_type ARCHIPELAGO_BASE-78
+    terrain_type ARCHIPELAGO_BASE-53
     land_percent 2
     base_size 1
     border_fuzziness 10
@@ -113,7 +113,7 @@ elseif MAPSIZE_GIANT
     zone 58
   }
   create_land {
-    terrain_type ARCHIPELAGO_BASE-78
+    terrain_type ARCHIPELAGO_BASE-53
     land_percent 2
     base_size 1
     border_fuzziness 10
@@ -127,7 +127,7 @@ elseif MAPSIZE_GIANT
   }
 elseif LUDIKRIS_MAP
   create_land {
-    terrain_type ARCHIPELAGO_BASE-78
+    terrain_type ARCHIPELAGO_BASE-53
     land_percent 2
     base_size 1
     border_fuzziness 10
@@ -140,7 +140,7 @@ elseif LUDIKRIS_MAP
     zone 58
   }
   create_land {
-    terrain_type ARCHIPELAGO_BASE-78
+    terrain_type ARCHIPELAGO_BASE-53
     land_percent 2
     base_size 1
     border_fuzziness 10
@@ -156,7 +156,7 @@ endif
 
 <TERRAIN_GENERATION>
 /* Mixing the water: shallows here and there in the deep sea. */
-create_terrain ARCHIPELAGO_BASE-68 {
+create_terrain ARCHIPELAGO_BASE-43 {
   base_terrain ARCHIPELAGO_BASE-0
   number_of_clumps 8
   spacing_to_other_terrain_types 0
@@ -164,15 +164,15 @@ create_terrain ARCHIPELAGO_BASE-68 {
 }
 
 /* A little GreenWorld grass and Desert ground on the islands. */
-create_terrain GREENWORLD_BASE-85 {
-  base_terrain ARCHIPELAGO_BASE-78
+create_terrain GREENWORLD_BASE-60 {
+  base_terrain ARCHIPELAGO_BASE-53
   number_of_clumps 2
   spacing_to_other_terrain_types 1
   land_percent 2
   set_avoid_player_start_areas 1
 }
-create_terrain DESERT_BASE-80 {
-  base_terrain ARCHIPELAGO_BASE-78
+create_terrain DESERT_BASE-55 {
+  base_terrain ARCHIPELAGO_BASE-53
   number_of_clumps 2
   spacing_to_other_terrain_types 1
   land_percent 2
@@ -252,7 +252,7 @@ endif
 create_object METAL_NODES {
   number_of_objects 1
   set_scaling_to_map_size
-  terrain_to_place_on ARCHIPELAGO_BASE-68
+  terrain_to_place_on ARCHIPELAGO_BASE-43
   temp_min_distance_group_placement 12
 }
 
@@ -270,7 +270,7 @@ create_object TREES {
   number_of_groups 0.6
   set_tight_grouping
   set_scaling_to_map_size
-  terrain_to_place_on ARCHIPELAGO_BASE-78
+  terrain_to_place_on ARCHIPELAGO_BASE-53
   min_distance_to_players 16
   min_distance_group_placement 8
 }
@@ -287,7 +287,7 @@ create_object PALMS {
 create_object TREES {
   number_of_objects 4
   set_scaling_to_map_size
-  terrain_to_place_on GREENWORLD_BASE-85
+  terrain_to_place_on GREENWORLD_BASE-60
 }
 
 /* Rocks. */

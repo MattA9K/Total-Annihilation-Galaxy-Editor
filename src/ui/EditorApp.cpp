@@ -5,6 +5,8 @@
 #include "core/AutoMetal.hpp"
 #include "core/PieceScaler.hpp"
 #include "core/BrushStrokes.hpp"
+#include "core/HeightShift.hpp"
+#include "core/PieceFolders.hpp"
 #include "core/DocumentNames.hpp"
 #include "core/EditorSettings.hpp"
 #include "core/I18n.hpp"
@@ -126,6 +128,27 @@ struct RandomMapJob {
 };
 
 namespace {
+
+// A tooltip whose heights are shown where they stand now: the brush tooltips name tiles by their old heights,
+// such as Base-85, and show the real ones, Base-60 (see HeightShift.hpp).
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wformat-nonliteral"
+#pragma clang diagnostic ignored "-Wformat-security"
+#endif
+template <typename... Args>
+void setShiftedTooltip(const char* format, Args... args) {
+    char buffer[4096];
+    if constexpr (sizeof...(Args) == 0) {
+        std::snprintf(buffer, sizeof(buffer), "%s", format);
+    } else {
+        std::snprintf(buffer, sizeof(buffer), format, args...);
+    }
+    ImGui::SetTooltip("%s", galaxy::shiftedHeightText(buffer).c_str());
+}
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 // Thrown inside the picture catalogue worker when another tileset is chosen. It is not a std::exception, so the
 // catalogue's own catch blocks let it through.
@@ -378,19 +401,8 @@ bool isBaseBrushTile(std::string_view world, std::string_view name) {
 
 // Pieces for one tileset live in a category such as GreenWorld or Lava. River
 // pieces are filed under GreenLand and still belong to the GreenWorld brush.
-// The folder of Lava's shore pieces from Base-76 up to Base-86.
-const std::string kLavaShoreFolder = "Lava-76";
-// SnowyEvergreen's cliffs from Base-189 up to Base-255, apart from its Base-85 to Base-189 ravines.
-const std::string kSnowPeakFolder = "SnowyEvergreen-189";
-// SnowyEvergreen's snow, Base-65 shallows and deep water join through the pieces in SnowyEvergreen-65, apart from
-// its frozen water's shallow coasts, which share their names.
-const std::string kSnowShallowFolder = "SnowyEvergreen-65";
-// SnowyEvergreen's sea cliffs from Base-0 up to Base-189, and its pieces with water, snow and Base-189 together.
-const std::string kSnowSeaCliffFolder = "SnowyEvergreen-0";
-// Its cliffs from the Base-75 frozen water up to Base-189, and its pieces with frozen water, snow and Base-189.
-const std::string kSnowFrozenCliffFolder = "SnowyEvergreen-75";
-// Metal's sea cliffs from Metal2's dark Base-0 water straight up to Metal's Base-139.
-const std::string kMetalSeaCliffFolder = "Metal-0";
+// The folders some pairs of grounds are filed in apart, such as Lava-76 and SnowyEvergreen-65, are in
+// core/PieceFolders.hpp.
 // Evergreen's cliffs from Base-85-1 grass up to the Base-190-2 stone plateau, the only Evergreen cliffs with ramps.
 const std::string kEvergreenRampCliffFolder = "Evergreen2-Evergreen";
 // The Evergreen brush's button for those ramps.
@@ -407,12 +419,6 @@ constexpr const char* kEvergreen2PeakRampButton = "Slope 190-2 to 255-2";
 // Evergreen's cliffs from Base-85-1 up to Base-190-1, and the button for their ramps.
 const std::string kEvergreenPlateauCliffFolder = "Evergreen";
 constexpr const char* kEvergreenPlateauRampButton = "Slope 85-1 to 190-1";
-// The coasts from Lava's Base-41 up to Metal's Base-85, from Lava-Metal.hpi's Coast_ pieces. They are named like
-// water coasts, Coast-Water-T and Coast-Land-BR, whichever brush paints them.
-const std::string kLavaMetalFolder = "Lava-Metal";
-// WaterWorld's pieces between its Base-0 water and its Base-1 sea floor. They share their ShallowDeep names with the
-// reef's, so they have a folder of their own.
-const std::string kWaterWorldFloorFolder = "WaterWorld-1";
 
 bool brushCategoryMatches(std::string_view category, std::string_view world) {
     const std::string left = lowerText(category);
@@ -3881,7 +3887,7 @@ void EditorApp::drawToolbar() {
             } else if (const HillSection* group = hillTiles > 0 ? groupHill() : nullptr) {
                 groupTip = brushVaries()
                     ? "The size of the next " + group->noun + ". Press N to skip to another one"
-                    : brushName_ + " fills one " + brushRectLabel(hillTiles, hillSpanHigh()) + " Base-" + std::to_string(group->baseHeight) + " block";
+                    : brushName_ + " fills one " + brushRectLabel(hillTiles, hillSpanHigh()) + " " + groupBaseText(*group) + " block";
                 sizeTip = groupTip.c_str();
             } else if (hillTiles > 0) {
                 const bool rough = brushName_.rfind("Rough", 0) == 0;
@@ -4262,6 +4268,40 @@ void EditorApp::pushCommand(EditorCommand command, bool editsMap) {
     }
 }
 
+void EditorApp::lowerMapForSeaLevel50() {
+    if (!map_) {
+        return;
+    }
+    try {
+        const std::optional<TilePatch> before = captureTilePatch(*map_, 0, 0, map_->tileWidth, map_->tileHeight);
+        if (!before) {
+            return;
+        }
+        PlacementChange change;
+        change.before = *before;
+        change.after = *before;
+        for (std::uint8_t& height : change.after.heights) {
+            height = static_cast<std::uint8_t>(shiftedHeight(height));
+        }
+        const int seaBefore = map_->seaLevel;
+        const int seaAfter = shiftedHeight(seaBefore);
+        reapplyPlacement(*map_, change);
+        map_->seaLevel = seaAfter;
+        EditorCommand command;
+        command.terrain = std::move(change);
+        command.seaLevelBefore = seaBefore;
+        command.seaLevelAfter = seaAfter;
+        pushCommand(std::move(command), true);
+        deduper_ = {};
+        mapSettingsFresh_ = true;
+        brushCornerKey_ = 0;
+        statusNote_ = "Lowered the map for sea level " + std::to_string(seaAfter) + " (was " + std::to_string(seaBefore) + ")";
+        error_.clear();
+    } catch (const std::exception& ex) {
+        error_ = ex.what();
+    }
+}
+
 void EditorApp::rememberPlacement(PlacementChange change) {
     EditorCommand command;
     command.terrain = std::move(change);
@@ -4607,6 +4647,12 @@ void EditorApp::undoPlacement() {
             selectedFeatures_.clear();
             markMapDirty();
         }
+        if (undo_.back().seaLevelBefore) {
+            map_->seaLevel = *undo_.back().seaLevelBefore;
+            mapSettingsFresh_ = true;
+            invalidateView();
+            markMapDirty();
+        }
         if (undo_.back().startsBefore) {
             map_->starts = *undo_.back().startsBefore;
             draggingStartPlayer_ = 0;
@@ -4669,6 +4715,12 @@ void EditorApp::redoPlacement() {
         if (redo_.back().featureBatch) {
             reapplyFeatureBatch(*map_, *redo_.back().featureBatch);
             selectedFeatures_.clear();
+            markMapDirty();
+        }
+        if (redo_.back().seaLevelAfter) {
+            map_->seaLevel = *redo_.back().seaLevelAfter;
+            mapSettingsFresh_ = true;
+            invalidateView();
             markMapDirty();
         }
         if (redo_.back().startsAfter) {
@@ -6965,17 +7017,17 @@ void EditorApp::drawMap() {
         }
     } else if (hovered && hillTiles > 0 && duneArmed()) {
         if (hillBlocked) {
-            ImGui::SetTooltip("%s\nHeight %d", hillRefusal.c_str(), hoverHeight_);
+            setShiftedTooltip("%s\nHeight %d", hillRefusal.c_str(), hoverHeight_);
         } else {
-            ImGui::SetTooltip("Dunes-80\nClick or drag to paint 16 x 16 dune cells on Desert Base-80\nDunes beside each other join up\nEsc cancels\nHeight %d", hoverHeight_);
+            setShiftedTooltip("Dunes-80\nClick or drag to paint 16 x 16 dune cells on Desert Base-80\nDunes beside each other join up\nEsc cancels\nHeight %d", hoverHeight_);
         }
     } else if (hovered && hillTiles > 0 && mountainArmed()) {
         if (hillBlocked) {
-            ImGui::SetTooltip("%s\nHeight %d", hillRefusal.c_str(), hoverHeight_);
+            setShiftedTooltip("%s\nHeight %d", hillRefusal.c_str(), hoverHeight_);
         } else if (mountainStroke_) {
-            ImGui::SetTooltip("%s %d x %d\nDrag past either end to make it longer\nHeight %d", brushName_.c_str(), hillWidth, hillHeight, hoverHeight_);
+            setShiftedTooltip("%s %d x %d\nDrag past either end to make it longer\nHeight %d", brushName_.c_str(), hillWidth, hillHeight, hoverHeight_);
         } else {
-            ImGui::SetTooltip("%s\nClick to place a %d x %d %s\nKeep dragging %s to make it longer\nEsc cancels\nHeight %d",
+            setShiftedTooltip("%s\nClick to place a %d x %d %s\nKeep dragging %s to make it longer\nEsc cancels\nHeight %d",
                 brushName_.c_str(), hillWidth, hillHeight, reefArmed() ? "reef on WaterWorld Base-0" : "mountain on Lush Base-77",
                 mountainVertical() ? "up or down" : "left or right", hoverHeight_);
         }
@@ -7001,7 +7053,7 @@ void EditorApp::drawMap() {
         std::string groupGround;
         if (group != nullptr) {
             piece = group->noun.c_str();
-            groupGround = "Base-" + std::to_string(group->baseHeight);
+            groupGround = groupBaseText(*group);
             ground = groupGround.c_str();
             land = brushWorld_.c_str();
         }
@@ -7010,23 +7062,23 @@ void EditorApp::drawMap() {
             const HillSection& next = hillSections_[static_cast<std::size_t>(nextIsland)];
             const std::string nextNoun = next.noun.empty() ? std::string("island") : next.noun;
             if (hillBlocked) {
-                ImGui::SetTooltip("%s\nNext %s %s, %s\nPress N to skip tile\nHeight %d",
+                setShiftedTooltip("%s\nNext %s %s, %s\nPress N to skip tile\nHeight %d",
                     hillRefusal.c_str(), nextNoun.c_str(), next.name.c_str(), brushRectLabel(next.tiles, next.high()).c_str(), hoverHeight_);
             } else {
-                ImGui::SetTooltip("%s\nClick to place %s, %s, on %s %s\nPress N to skip tile\nEsc cancels\nHeight %d",
+                setShiftedTooltip("%s\nClick to place %s, %s, on %s %s\nPress N to skip tile\nEsc cancels\nHeight %d",
                     brushName_.c_str(), next.name.c_str(), brushRectLabel(next.tiles, next.high()).c_str(), land, ground, hoverHeight_);
             }
         } else if (hillBlocked) {
-            ImGui::SetTooltip("%s\nHeight %d", hillRefusal.c_str(), hoverHeight_);
+            setShiftedTooltip("%s\nHeight %d", hillRefusal.c_str(), hoverHeight_);
         } else if (hoverOverMap_) {
-            ImGui::SetTooltip("%s\nClick to place a random %s on this %s block\nEsc cancels\nHeight %d", brushName_.c_str(), piece, ground, hoverHeight_);
+            setShiftedTooltip("%s\nClick to place a random %s on this %s block\nEsc cancels\nHeight %d", brushName_.c_str(), piece, ground, hoverHeight_);
         } else {
-            ImGui::SetTooltip("%s\nClick to place a random %s on %s %s\nEsc cancels", brushName_.c_str(), piece, land, ground);
+            setShiftedTooltip("%s\nClick to place a random %s on %s %s\nEsc cancels", brushName_.c_str(), piece, land, ground);
         }
     } else if (hovered && riverTool) {
         const char* what = brushName_.c_str();
         if (riverBlocked) {
-            ImGui::SetTooltip("%s\nHeight %d", riverHover.reason.c_str(), hoverHeight_);
+            setShiftedTooltip("%s\nHeight %d", riverHover.reason.c_str(), hoverHeight_);
         } else {
             const char* action = "Click to paint one 16 x 16 cell";
             bool mountainPass = false;
@@ -7077,16 +7129,16 @@ void EditorApp::drawMap() {
                 }
             }
             if (hoverOverMap_) {
-                ImGui::SetTooltip("%s\n%s\nEsc cancels\nHeight %d", what, action, hoverHeight_);
+                setShiftedTooltip("%s\n%s\nEsc cancels\nHeight %d", what, action, hoverHeight_);
             } else {
-                ImGui::SetTooltip("%s\n%s\nEsc cancels", what, action);
+                setShiftedTooltip("%s\n%s\nEsc cancels", what, action);
             }
         }
     } else if (hovered && brushOwnsMap) {
         if (hoverOverMap_) {
-            ImGui::SetTooltip("%s\nBrush %s\nClick to paint. Cliffs and coasts keep the bases from touching\n[ smaller    ] larger\nEsc cancels\nHeight %d", brushName_.c_str(), brushSizeLabel(brushSize_).c_str(), hoverHeight_);
+            setShiftedTooltip("%s\nBrush %s\nClick to paint. Cliffs and coasts keep the bases from touching\n[ smaller    ] larger\nEsc cancels\nHeight %d", brushName_.c_str(), brushSizeLabel(brushSize_).c_str(), hoverHeight_);
         } else {
-            ImGui::SetTooltip("%s\nBrush %s\nClick to paint. Cliffs and coasts keep the bases from touching\n[ smaller    ] larger\nEsc cancels", brushName_.c_str(), brushSizeLabel(brushSize_).c_str());
+            setShiftedTooltip("%s\nBrush %s\nClick to paint. Cliffs and coasts keep the bases from touching\n[ smaller    ] larger\nEsc cancels", brushName_.c_str(), brushSizeLabel(brushSize_).c_str());
         }
     } else if (hovered && pasteArmed_ && clipboard_) {
         if (clipboard_->heightsOnly) {
@@ -7215,7 +7267,7 @@ void EditorApp::drawStatus() {
     const auto finishStatus = [&]() {
         if (!statusNote_.empty()) {
             ImGui::SameLine();
-            ImGui::TextUnformatted(statusNote_.c_str());
+            ImGui::TextUnformatted(shiftedHeightText(statusNote_).c_str());
         }
         if (hoverOverMap_) {
             ImGui::SameLine();
@@ -9475,7 +9527,7 @@ namespace {
 
 
 // What a map is without base_terrain, and a land without terrain_type. The game uses GRASS.
-constexpr const char* kRandomMapFallbackTerrain = "GREENWORLD_BASE-85";
+constexpr const char* kRandomMapFallbackTerrain = "GREENWORLD_BASE-60";
 
 int resizeStringCallback(ImGuiInputTextCallbackData* data) {
     if (data->EventFlag == ImGuiInputTextFlags_CallbackResize) {
@@ -11060,6 +11112,14 @@ bool EditorApp::draw() {
                 resizeBottom_ = 0;
                 showResize_ = true;
             }
+            ImGui::Separator();
+            if (ImGui::MenuItem(text(Text::LowerForSeaLevel50), nullptr, false, map_.has_value())) {
+                lowerMapForSeaLevel50();
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("For a map made with the old tiles at sea level 75: every height drops by 25 to match the Tile Brush,\n"
+                                  "heights of 7 or less stay, and 8 to 32 settle at 7. The sea level moves the same way. Undo takes it back.");
+            }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu(text(Text::MenuView))) {
@@ -11745,7 +11805,12 @@ EditorApp::BrushCornerReading EditorApp::brushCornerReading(const std::vector<co
 // The level the four tiles around corner (nodeX, nodeY) of the cell grid vote for, cells of cell tiles.
 int EditorApp::readBrushCorner(const BrushCornerReading& reading, const BrushGraph& graph, int nodeX, int nodeY, int cell) const {
     const std::vector<const BrushPaint*>& levels = reading.levels;
-    const std::vector<int>& levelHeights = reading.heights;
+    // The levels are named by their old heights; the map stands at the real ones (sea level 50, see HeightShift.hpp).
+    std::vector<int> levelHeights;
+    levelHeights.reserve(reading.heights.size());
+    for (const int height : reading.heights) {
+        levelHeights.push_back(shiftedHeight(height));
+    }
     const std::vector<std::size_t>& ownLevels = reading.own;
     const std::vector<std::array<double, 3>>& levelColours = reading.colours;
     const bool pictures = reading.pictures;
@@ -11857,7 +11922,7 @@ int EditorApp::readBrushCorner(const BrushCornerReading& reading, const BrushGra
                                 if (other < 0 && namedPartner && trailingNumber(found->second.partnerName) >= 0) {
                                     // A partner land's shore, whose liquid this brush cannot paint: the
                                     // land where the height is nearer it, otherwise read by height below.
-                                    const int liquid = trailingNumber(found->second.partnerName);
+                                    const int liquid = shiftedHeight(trailingNumber(found->second.partnerName));
                                     const int land = levelHeights[static_cast<std::size_t>(matched)];
                                     voted = std::abs(height - land) <= std::abs(height - liquid) ? matched : -1;
                                 } else if (other < 0) {
@@ -11942,7 +12007,7 @@ void EditorApp::refreshBrushCorners() {
     std::vector<std::string> worlds;
     for (const BrushPaint* paint : levels) {
         worlds.push_back(blendWorldName(paint->category));
-        brushCornerNames_.push_back(worlds.back() + " " + std::to_string(trailingNumber(paint->name)));
+        brushCornerNames_.push_back(worlds.back() + " " + std::to_string(shiftedHeight(trailingNumber(paint->name))));
     }
     // The same graph a stroke builds, since a blend fringe is read through it.
     const BrushGraph graph(reading.heights, worlds, false, blendWorldName(brushWorld_));
@@ -12298,93 +12363,15 @@ EditorApp::BrushOutcome EditorApp::paintBaseBrush(int tileX, int tileY, int cell
                     }
                     continue;
                 }
-                // Evergreen's water has a coast for each grass, and its cliffs rise from one grass: the higher ground's
-                // own folder holds those pieces, whichever Evergreen paint is armed.
-                const bool evergreenCoast = isEvergreenWorld(lower->category) && isEvergreenWorld(upper->category)
-                    && (graph.style(ringCell.level, ringCell.upper) == TransitionStyle::Coast
-                        || graph.style(ringCell.level, ringCell.upper) == TransitionStyle::ShallowCoast
-                        || graph.style(ringCell.level, ringCell.upper) == TransitionStyle::ShallowDeep
-                        || graph.style(ringCell.level, ringCell.upper) == TransitionStyle::Cliff);
-                // Cliffs from one Evergreen grass up to the other's plateau have a folder of their own, named for the
-                // plateau's folder and then the low ground's: Evergreen2-Evergreen rises from Base-85-1 to Base-190-2.
-                const bool evergreenCliff = evergreenCoast && graph.style(ringCell.level, ringCell.upper) == TransitionStyle::Cliff;
-                // Cliffs up to Base-255 are filed apart from those up to Base-190, in Evergreen-190 and Evergreen2-190,
-                // and the sea cliffs from Base-0 up to Base-190-2 in Evergreen2-0.
-                const int evergreenLow = trailingNumber(lower->name);
-                // Water, Base-85-2 and Base-190-2 together are filed apart from the same with Base-85-1, in Evergreen2-0-2.
-                bool secondGrass = false;
-                for (const int corner : ringCell.corners) {
-                    secondGrass = secondGrass || (trailingNumber(levels[static_cast<std::size_t>(corner)]->name) == 85
-                        && lowerText(levels[static_cast<std::size_t>(corner)]->category) == "evergreen2");
+                // Which folder holds this cell's piece: the same rule the random map generator follows (core/PieceFolders.hpp).
+                std::array<PieceCorner, 4> folderCorners;
+                for (std::size_t k = 0; k < 4; ++k) {
+                    const BrushPaint* paint = levels[static_cast<std::size_t>(ringCell.corners[k])];
+                    folderCorners[k] = PieceCorner{paint->category, trailingNumber(paint->name)};
                 }
-                // Water with both grasses is filed in Evergreen-Mix.
-                bool firstGrass = false;
-                for (const int corner : ringCell.corners) {
-                    firstGrass = firstGrass || (trailingNumber(levels[static_cast<std::size_t>(corner)]->name) == 85
-                        && lowerText(levels[static_cast<std::size_t>(corner)]->category) == "evergreen");
-                }
-                const std::string evergreenFolder = !evergreenCoast ? std::string()
-                    : !evergreenCliff && evergreenLow == 0 && firstGrass && secondGrass ? std::string("Evergreen-Mix")
-                    : evergreenCliff && evergreenLow == 0 && secondGrass ? upper->category + "-0-2"
-                    : evergreenCliff && (evergreenLow == 190 || evergreenLow == 0) ? upper->category + "-" + std::to_string(evergreenLow)
-                    : !evergreenCliff || lowerText(lower->category) == lowerText(upper->category) ? upper->category
-                    : upper->category + "-" + lower->category;
-                // Lava's shore from Base-76 up to Base-86 is filed in Lava-76, apart from its Base-190 cliffs.
-                const bool lavaShore = lowerText(lower->category) == "lava" && lowerText(upper->category) == "lava"
-                    && trailingNumber(lower->name) == 76 && graph.style(ringCell.level, ringCell.upper) == TransitionStyle::Cliff;
-                // SnowyEvergreen's cliffs from Base-189 up to Base-255 are filed in SnowyEvergreen-189.
-                const bool snowPeak = lowerText(lower->category) == "snowyevergreen" && lowerText(upper->category) == "snowyevergreen"
-                    && trailingNumber(lower->name) == 189 && graph.style(ringCell.level, ringCell.upper) == TransitionStyle::Cliff;
-                // Any cell holding SnowyEvergreen's Base-65 shallows takes its piece from SnowyEvergreen-65.
-                bool snowShallow = false;
-                for (const int corner : ringCell.corners) {
-                    const BrushPaint* paint = levels[static_cast<std::size_t>(corner)];
-                    snowShallow = snowShallow || (lowerText(paint->category) == "snowyevergreen" && trailingNumber(paint->name) == 65);
-                }
-                // Any SnowyEvergreen cell holding both its water and its Base-189 takes its piece from SnowyEvergreen-0, and
-                // one holding its frozen water and Base-189 from SnowyEvergreen-75.
-                bool snowWater = false;
-                bool snowFrozen = false;
-                bool snowPlateau = false;
-                for (const int corner : ringCell.corners) {
-                    const BrushPaint* paint = levels[static_cast<std::size_t>(corner)];
-                    snowWater = snowWater || (lowerText(paint->category) == "snowyevergreen" && trailingNumber(paint->name) == 0);
-                    snowFrozen = snowFrozen || (lowerText(paint->category) == "snowyevergreen" && trailingNumber(paint->name) == 75);
-                    snowPlateau = snowPlateau || (lowerText(paint->category) == "snowyevergreen" && trailingNumber(paint->name) == 189);
-                }
-                // Metal's two waters each have their own shallows and coasts into its Base-85: a cell holding Metal2's dark water
-                // or dark shallows takes its piece from the Metal2 folders, and any other cell of Metal's from Metal's, whichever
-                // paint is armed.
-                const bool metalCell = isMetalWorld(lower->category) && isMetalWorld(upper->category);
-                bool metal2Corner = false;
-                for (const int corner : ringCell.corners) {
-                    metal2Corner = metal2Corner || lowerText(levels[static_cast<std::size_t>(corner)]->category) == "metal2";
-                }
-                // A Metal cell holding both water and Base-139 is a sea cliff, filed in Metal-0.
-                bool metalWater = false;
-                bool metal139 = false;
-                for (const int corner : ringCell.corners) {
-                    const BrushPaint* paint = levels[static_cast<std::size_t>(corner)];
-                    metalWater = metalWater || (isMetalWorld(paint->category) && trailingNumber(paint->name) == 0);
-                    metal139 = metal139 || (isMetalWorld(paint->category) && trailingNumber(paint->name) == 139);
-                }
-                const std::string metalFolder = metalWater && metal139 ? kMetalSeaCliffFolder : metal2Corner ? "Metal2" : "Metal";
-                // A cell holding WaterWorld's Base-1 sea floor takes its piece from WaterWorld-1.
-                bool waterWorldFloor = false;
-                for (const int corner : ringCell.corners) {
-                    const BrushPaint* paint = levels[static_cast<std::size_t>(corner)];
-                    waterWorldFloor = waterWorldFloor || (lowerText(paint->category) == "waterworld" && trailingNumber(paint->name) == 1);
-                }
-                const std::string& pieceCategory = evergreenCoast ? evergreenFolder
-                    : waterWorldFloor ? kWaterWorldFloorFolder
-                    : lavaMetalCoast ? kLavaMetalFolder
-                    : metalCell ? metalFolder
-                    : lavaShore ? kLavaShoreFolder
-                    : snowWater && snowPlateau ? kSnowSeaCliffFolder
-                    : snowFrozen && snowPlateau ? kSnowFrozenCliffFolder
-                    : snowPeak ? kSnowPeakFolder
-                    : snowShallow ? kSnowShallowFolder
-                    : armedLevel >= 0 ? levels[static_cast<std::size_t>(armedLevel)]->category : lower->category;
+                const std::string pieceCategory = brushPieceFolder(folderCorners, PieceCorner{lower->category, trailingNumber(lower->name)},
+                    PieceCorner{upper->category, trailingNumber(upper->name)}, graph.style(ringCell.level, ringCell.upper),
+                    armedLevel >= 0 ? levels[static_cast<std::size_t>(armedLevel)]->category : lower->category);
                 const std::vector<BrushPiece*> pieces = piecesFor(pieceCategory, piece, cell);
                 if (pieces.empty() && ringCell.matched) {
                     continue;
@@ -12674,6 +12661,8 @@ bool EditorApp::tileMatchesBase(int tileX, int tileY, std::string_view world, st
     if (catalogueBuilding_) {
         return false;
     }
+    // Bases are named by their old heights; the map stands at the real ones (sea level 50, see HeightShift.hpp).
+    baseHeight = shiftedHeight(baseHeight);
     if (!map_ || tileX < 0 || tileY < 0 || tileX >= map_->tileWidth || tileY >= map_->tileHeight) {
         return false;
     }
@@ -12700,7 +12689,7 @@ bool EditorApp::tileMatchesBase(int tileX, int tileY, std::string_view world, st
             if (brushCategoryMatches(category, world) && lowerText(name) == baseName) {
                 ours = true;
             } else if (const int height = trailingNumber(name); height >= 0) {
-                otherHeights.push_back(height);
+                otherHeights.push_back(shiftedHeight(height));
             }
         }
         if (!ours) {
@@ -12751,7 +12740,7 @@ bool EditorApp::tileMatchesBase(int tileX, int tileY, std::string_view world, st
                 return false;
             }
             const int height = map_->heights[heightIndex];
-            if (std::abs(height - baseHeight) >= std::abs(height - otherHeight)) {
+            if (std::abs(height - baseHeight) >= std::abs(height - shiftedHeight(otherHeight))) {
                 return false;
             }
         }
@@ -12925,6 +12914,39 @@ void EditorApp::paintDune(int tileX, int tileY) {
     }
 }
 
+// The base, by its name's height, that the whole block is: the group's own base or, for a dynamic height group,
+// one of its other bases. -1 when no one base covers the block.
+int EditorApp::groupBaseUnder(const HillSection& group, int originX, int originY, int width, int height) const {
+    if (!map_ || originX < 0 || originY < 0 || originX + width > map_->tileWidth || originY + height > map_->tileHeight) {
+        return -1;
+    }
+    const std::string world = group.baseWorld.empty() ? brushWorld_ : group.baseWorld;
+    std::vector<int> bases = {group.baseHeight};
+    bases.insert(bases.end(), group.otherBaseHeights.begin(), group.otherBaseHeights.end());
+    for (const int base : bases) {
+        const std::string name = base == group.baseHeight ? group.baseName : "base-" + std::to_string(base);
+        bool covers = true;
+        for (int y = 0; y < height && covers; ++y) {
+            for (int x = 0; x < width && covers; ++x) {
+                covers = tileMatchesBase(originX + x, originY + y, world, name, base, base != 0 && group.baseFringe);
+            }
+        }
+        if (covers) {
+            return base;
+        }
+    }
+    return -1;
+}
+
+// "Base-85", or "Base-85 or Base-219" for a dynamic height group, by the names' heights (shown shifted).
+std::string EditorApp::groupBaseText(const HillSection& group) {
+    std::string text = "Base-" + std::to_string(group.baseHeight);
+    for (std::size_t i = 0; i < group.otherBaseHeights.size(); ++i) {
+        text += (i + 1 == group.otherBaseHeights.size() ? " or Base-" : ", Base-") + std::to_string(group.otherBaseHeights[i]);
+    }
+    return text;
+}
+
 bool EditorApp::hillCanPlace(int originX, int originY, int width, int height, std::string& refusal) const {
     if (!map_ || width <= 0 || height <= 0 || originX < 0 || originY < 0 || originX + width > map_->tileWidth || originY + height > map_->tileHeight) {
         refusal = "The brush is outside the map";
@@ -12936,6 +12958,14 @@ bool EditorApp::hillCanPlace(int originX, int originY, int width, int height, st
     // Only folder brushes have rectangles; every other hill is square.
     const int span = width;
     const HillSection* group = groupHill();
+    if (group != nullptr && !group->otherBaseHeights.empty()) {
+        if (groupBaseUnder(*group, originX, originY, width, height) >= 0) {
+            return true;
+        }
+        refusal = "The " + group->noun + " only goes on " + groupBaseText(*group) + ", and the whole " + brushRectLabel(width, height)
+            + " block has to be one of them";
+        return false;
+    }
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
             if (group != nullptr) {
@@ -13319,7 +13349,19 @@ void EditorApp::paintHill(int tileX, int tileY) {
             return;
         }
         const int tileCountBefore = map_->tileCount;
-        auto change = stampSectionChange(*map_, *chosen->stamp, originX, originY, &deduper_, 100);
+        // A dynamic height piece is raised to the base it is placed on.
+        std::optional<SectionStamp> raised;
+        if (const HillSection* group = groupHill(); group != nullptr && !group->otherBaseHeights.empty()) {
+            const int base = groupBaseUnder(*group, originX, originY, span, spanHigh);
+            const int rise = base < 0 ? 0 : shiftedHeight(base) - shiftedHeight(group->baseHeight);
+            if (rise != 0) {
+                raised = *chosen->stamp;
+                for (std::uint8_t& cell : raised->heights) {
+                    cell = static_cast<std::uint8_t>(std::clamp(cell + rise, 0, 255));
+                }
+            }
+        }
+        auto change = stampSectionChange(*map_, raised ? *raised : *chosen->stamp, originX, originY, &deduper_, 100);
         if (!change) {
             statusNote_ = island || seaIsland != 0 ? "The island is already here" : (pool || lavaPool || pool85 ? "The pool is already here" : (rough ? "The rough patch is already here" : "The hill is already here"));
             return;
@@ -13803,6 +13845,14 @@ void EditorApp::ensureBrushPaints() {
             && lowerText(section.category) == "hills";
         const bool greenIsland = lowerText(brushWorld_) == "greenworld" && lowerText(section.world) == "greenworld"
             && lowerText(section.category) == "island";
+        // Greenworld-Extras-1.hpi CS_Green_R12_part_I Mountains, mountains and craters standing on Base-85, filed as
+        // GreenWorld/Mountains, heights lowered by 25 with the rest of the tileset.
+        // Greenworld-Extras-1.hpi CS_Green_R12_part_I Pools smaller than 16 x 16 (Pool01, 02, 12, 13, 14 and 15), lowered by
+        // 25 like the rest, filed as GreenWorld/PoolsSmall: the dynamic height Pool Small, on Base-85 or Base-219.
+        const bool greenPoolSmall = lowerText(brushWorld_) == "greenworld" && lowerText(section.world) == "greenworld"
+            && lowerText(section.category) == "poolssmall";
+        const bool greenMountain = lowerText(brushWorld_) == "greenworld" && lowerText(section.world) == "greenworld"
+            && lowerText(section.category) == "mountains";
         const bool lavaHill = lowerText(brushWorld_) == "lava" && lowerText(section.world) == "lava"
             && lowerText(section.category) == "hill_";
         const bool lavaPoolSection = lowerText(brushWorld_) == "lava" && lowerText(section.world) == "lava"
@@ -13944,7 +13994,7 @@ void EditorApp::ensureBrushPaints() {
             && !crystalSection && !lushMountain && !lushIsland && !lushHill && !lushSwamp
             && !lushPond && !lushHill16 && !lushFeature255 && !desertHugeHill
             && !desertHill16 && !desertPlateau && !desertRough && !desertDune
-            && !waterWorldFloorMisc && !waterWorldArmMedium && !waterWorldArmLarge && !evergreenIsland && !evergreenIslandLarge
+            && !greenMountain && !greenPoolSmall && !waterWorldFloorMisc && !waterWorldArmMedium && !waterWorldArmLarge && !evergreenIsland && !evergreenIslandLarge
             && !evergreenPool1 && !evergreenPool2 && !evergreenHill1 && !evergreenHill2
             && !evergreenHillLarge1 && !evergreenHillLarge2 && acidFolder == nullptr) {
             continue;
@@ -14161,6 +14211,27 @@ void EditorApp::ensureBrushPaints() {
             hill.noun = lushHill || lushHill16 ? "hill" : (lushSwamp ? "swamp" : "pond");
             hill.baseName = "base-77";
             hill.baseHeight = 77;
+            hillSections_.push_back(std::move(hill));
+        }
+        if (greenPoolSmall) {
+            HillSection hill;
+            hill.name = section.name;
+            hill.sectionPath = section.archivePath;
+            hill.group = "Pool Small";
+            hill.noun = "pool";
+            hill.baseName = "base-85";
+            hill.baseHeight = 85;
+            hill.otherBaseHeights = {219};
+            hillSections_.push_back(std::move(hill));
+        }
+        if (greenMountain) {
+            HillSection hill;
+            hill.name = section.name;
+            hill.sectionPath = section.archivePath;
+            hill.group = "Mountains-85";
+            hill.noun = "mountain";
+            hill.baseName = "base-85";
+            hill.baseHeight = 85;
             hillSections_.push_back(std::move(hill));
         }
         if (waterWorldFloorMisc) {
@@ -18448,6 +18519,18 @@ void EditorApp::ensureBrushPaints() {
             addHillButton("Hill-85 16x16", icon16);
             addHillButton("Rough-85", iconRough);
             addHillButton("Island 8x8", iconIsland);
+            for (const HillSection& hill : hillSections_) {
+                if (hill.group == "Mountains-85" && hill.tiles > 0) {
+                    addHillButton("Mountains-85", hill.sectionPath);
+                    break;
+                }
+            }
+            for (const HillSection& hill : hillSections_) {
+                if (hill.group == "Pool Small" && hill.tiles > 0) {
+                    addHillButton("Pool Small", hill.sectionPath);
+                    break;
+                }
+            }
         }
         if (lavaHills) {
             std::string lava8;
@@ -19124,11 +19207,13 @@ void EditorApp::drawTileBrush() {
                 } else if (paint.name == "Vertical Mtn") {
                     hint = "Place a mountain on Lush Base-77\nIt starts at 32 x 64 with both ends\nKeep dragging up or down to make it longer";
                 } else if (group != nullptr) {
-                    const std::string base = brushWorld_ + " Base-" + std::to_string(group->baseHeight);
+                    const std::string base = brushWorld_ + " " + groupBaseText(*group);
+                    const std::string raise = group->otherBaseHeights.empty() ? std::string()
+                        : "\nIts height follows the ground it is placed on";
                     hintText = mixed
-                        ? "Place a random " + group->noun + " on " + base + "\nThe cursor shows the size of the next one\nPress N to skip to another one"
-                        : "Place a random " + brushRectLabel(group->tiles, group->high()) + " " + group->noun + " on " + base + "\nThe whole block has to be Base-"
-                            + std::to_string(group->baseHeight);
+                        ? "Place a random " + group->noun + " on " + base + "\nThe cursor shows the size of the next one\nPress N to skip to another one" + raise
+                        : "Place a random " + brushRectLabel(group->tiles, group->high()) + " " + group->noun + " on " + base + "\nThe whole block has to be "
+                            + groupBaseText(*group) + raise;
                     hint = hintText.c_str();
                 } else if (paint.name == "Island 8x8") {
                     hint = "Place a random island on GreenWorld Base-0\nThe whole 16 x 16 block has to be Base-0";
@@ -19186,9 +19271,10 @@ void EditorApp::drawTileBrush() {
             if (selected) {
                 hint = "Click again or press Esc to leave the brush";
             }
-            ImGui::SetTooltip("%s", hint);
+            ImGui::SetTooltip("%s", shiftedHeightText(hint).c_str());
         }
-        const std::string& caption = paint.label.empty() ? paint.name : paint.label;
+        // Buttons say where their heights stand now: Base-85 shows as Base-60 (see HeightShift.hpp).
+        const std::string caption = shiftedHeightText(paint.label.empty() ? paint.name : paint.label);
         const float textWidth = ImGui::CalcTextSize(caption.c_str()).x;
         const float itemWidth = buttonMax.x - buttonMin.x;
         ImGui::SetCursorPosX(groupX + std::max(0.0f, (itemWidth - textWidth) * 0.5f));

@@ -660,7 +660,10 @@ public:
                         };
                         const bool named = !wa.empty() && !wb.empty();
                         const bool differentWorld = named && !sameBrushLand(wa, wb);
-                        if (blendsOnlyAcrossWorlds && differentWorld && rule.style != TransitionStyle::WorldBlend) {
+                        // Lava's Base-41 meets Metal's Base-85 through the Lava-Metal coasts, a tileset of its own, so the
+                        // random map generator keeps that coast between the two lands as well.
+                        const bool lavaMetalCoast = rule.lowerHeight == 41 && rule.upperHeight == 85 && wa == "Lava" && wb == "Metal";
+                        if (blendsOnlyAcrossWorlds && differentWorld && rule.style != TransitionStyle::WorldBlend && !lavaMetalCoast) {
                             continue;
                         }
                         if (!brushWorld.empty() && named && sameBrushLand(wa, wb) && !sameBrushLand(wa, brushWorld) && rule.style != TransitionStyle::WorldBlend) {
@@ -732,7 +735,15 @@ public:
                             && !(rule.lowerHeight == 0 && rule.upperHeight == 85 && wa == "Metal2" && rule.style == TransitionStyle::Coast)
                             && !(rule.lowerHeight == 68 && rule.upperHeight == 85 && wa == "Metal2" && rule.style == TransitionStyle::ShallowCoast)
                             && !metalSeaCliff;
-                        if (evergreenSkip || evergreen2Shallows || noSeaCliff || snowFrozen || metal2Only) {
+                        // Water rising straight to Base-219 through a coastal cliff is drawn for GreenWorld alone: Metal has a
+                        // Base-219 too, but no coastal cliffs, so its water reaches its Base-219 through its Base-85.
+                        const bool foreignCoastalCliff = named && !(wa == "Green" && wb == "Green")
+                            && (rule.style == TransitionStyle::CoastalCliffDeep || rule.style == TransitionStyle::CoastalCliffShallow);
+                        // Quagmire's ground has no blends with Archipelago's sand or Lava's ground, only through their waters.
+                        const bool quagmireNoBlend = rule.style == TransitionStyle::WorldBlend
+                            && ((rule.lowerHeight == 78 && rule.upperHeight == 85 && namedPair("Archi", "Quag"))
+                                || (rule.lowerHeight == 85 && rule.upperHeight == 86 && namedPair("Quag", "Lava")));
+                        if (evergreenSkip || evergreen2Shallows || noSeaCliff || snowFrozen || metal2Only || foreignCoastalCliff || quagmireNoBlend) {
                             continue;
                         }
                         const bool foreignIceCliff = named && wa != wb && !evergreenCliff && !metalSeaCliff && rule.style == TransitionStyle::Cliff;

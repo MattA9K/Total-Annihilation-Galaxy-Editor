@@ -1,0 +1,732 @@
+/* METAL: Iron Metropolis
+   A sprawling industrial city of steel plating from edge to edge. Raised city
+   blocks stand a street apart, skyscrapers climb from the biggest of them, and
+   foundry halls tower over the avenues. Molten lava wells up through the
+   plating in open pools, and every map rolls a different kind of city:
+     DISTRICTS  - packed blocks and towers, lava pools in the yards
+     SMELTER    - the city ringed round a great lava lake at its heart
+     FIRE_RIVER - a river of lava splits the city, each player on a bank
+                  facing another, crossed on causeways of cooled slag
+   and is either HIGH_RISE, with more halls and skyscrapers, or LOW_RISE.
+   Galaxy Editor random map script, in the syntax Age of Empires II uses.
+   Terrain names are the Tile Brush bases, such as METAL_BASE-60, and one tile
+   is one square of the map's game size: 16 x 16 map tiles.
+   Metal's heights join like this: street plating METAL_BASE-60 rises by cliffs
+   to blocks METAL_BASE-114 and to foundry halls METAL_BASE-194; a block rises
+   again to a skyscraper, METAL_BASE-230. Lava's liquid, LAVA_BASE-16, meets
+   the street plating directly through the Lava-Metal coasts; the smelter and
+   the river lie in fields of black LAVA_BASE-61 slag instead. */
+
+<PLAYER_SETUP>
+/* The kind of city. */
+start_random
+  percent_chance 40 #define DISTRICTS
+  percent_chance 35 #define SMELTER
+  percent_chance 25 #define FIRE_RIVER
+end_random
+
+/* Which way the fire river runs. */
+start_random
+  percent_chance 50 #define RIVER_ACROSS
+  percent_chance 50 #define RIVER_DOWN
+end_random
+
+/* The fire river seats each player on a bank of their own; elsewhere they
+   take seats round the city at random. */
+if FIRE_RIVER
+  direct_placement
+else
+  random_placement
+endif
+
+/* How tall it builds. */
+start_random
+  percent_chance 50 #define HIGH_RISE
+  percent_chance 50 #define LOW_RISE
+end_random
+
+<LAND_GENERATION>
+base_terrain METAL_BASE-60
+
+if SMELTER
+  /* The smelter: a great field of slag in the middle of the city. Its lava
+     lake is poured in below. */
+  create_land {
+    terrain_type LAVA_BASE-61
+    land_percent 14
+    land_position 50 50
+    set_circular_base
+    if TINY_MAP
+      base_size 1
+    else
+      base_size 2
+    endif
+    border_fuzziness 15
+    clumping_factor 25
+    zone 20
+  }
+  /* The players in a ring round it. */
+  create_player_lands {
+    terrain_type METAL_BASE-60
+    land_percent 12
+    base_size 2
+    circle_radius 38 4
+    other_zone_avoidance_distance 2
+    border_fuzziness 20
+  }
+elseif FIRE_RIVER
+  /* The players first, alternating between the two banks so that each
+     player faces another across the river. Seats past the number playing
+     are left out. */
+  if RIVER_ACROSS
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 1
+      land_position 25 20
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 2
+      land_position 75 80
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 3
+      land_position 75 20
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 4
+      land_position 25 80
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 5
+      land_position 50 12
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 6
+      land_position 50 88
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 7
+      land_position 8 15
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 8
+      land_position 92 85
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 9
+      land_position 92 15
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 10
+      land_position 8 85
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+  else
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 1
+      land_position 20 25
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 2
+      land_position 80 75
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 3
+      land_position 20 75
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 4
+      land_position 80 25
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 5
+      land_position 12 50
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 6
+      land_position 88 50
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 7
+      land_position 15 8
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 8
+      land_position 85 92
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 9
+      land_position 15 92
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+    create_land {
+      terrain_type METAL_BASE-60
+      assign_to_player 10
+      land_position 85 8
+      land_percent 3
+      base_size 2
+      other_zone_avoidance_distance 2
+      border_fuzziness 20
+    }
+  endif
+  /* The river's bed of slag, laid in a chain of pieces right across the
+     city with a bend or two, and kept to a band through the middle. */
+  if RIVER_ACROSS
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 4 47
+      top_border 38
+      bottom_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 19 53
+      top_border 38
+      bottom_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 34 55
+      top_border 38
+      bottom_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 50 50
+      top_border 38
+      bottom_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 66 45
+      top_border 38
+      bottom_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 81 47
+      top_border 38
+      bottom_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 96 52
+      top_border 38
+      bottom_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+  else
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 47 4
+      left_border 38
+      right_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 53 19
+      left_border 38
+      right_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 55 34
+      left_border 38
+      right_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 50 50
+      left_border 38
+      right_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 45 66
+      left_border 38
+      right_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 47 81
+      left_border 38
+      right_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+    create_land {
+      terrain_type LAVA_BASE-61
+      land_percent 3
+      land_position 52 96
+      left_border 38
+      right_border 38
+      base_size 1
+      border_fuzziness 10
+      clumping_factor 30
+      zone 20
+      other_zone_avoidance_distance 2
+    }
+  endif
+else
+  /* DISTRICTS: open city everywhere, each player with a plaza of their own. */
+  create_player_lands {
+    terrain_type METAL_BASE-60
+    land_percent 30
+    if TINY_MAP
+      base_size 1
+    else
+      base_size 2
+    endif
+    other_zone_avoidance_distance 2
+    border_fuzziness 20
+  }
+endif
+
+<TERRAIN_GENERATION>
+
+/* The layout's own lava, poured into its slag. */
+if SMELTER
+  /* The smelter's lake, with a slag shore round it. */
+  create_terrain LAVA_BASE-16 {
+    base_terrain LAVA_BASE-61
+    land_percent 7
+    number_of_clumps 1
+    spacing_to_other_terrain_types 1
+    clumping_factor 30
+  }
+elseif FIRE_RIVER
+  /* The river itself, running down the slag bed. */
+  create_terrain LAVA_BASE-16 {
+    base_terrain LAVA_BASE-61
+    land_percent 14
+    number_of_clumps 2
+    spacing_to_other_terrain_types 1
+    clumping_factor -10
+  }
+endif
+
+/* Sizes here are for every 100 squares of map, and grow with it. */
+
+/* Lava pools welling up through the plating in the yards, a street from
+   any building. */
+create_terrain LAVA_BASE-16 {
+  base_terrain METAL_BASE-60
+  if DISTRICTS
+    number_of_tiles 5
+    number_of_clumps 0.9
+  else
+    number_of_tiles 3
+    number_of_clumps 0.5
+  endif
+  set_scale_by_groups
+  clumping_factor 40
+  spacing_to_other_terrain_types 2
+  set_avoid_player_start_areas 3
+}
+
+/* Foundry halls: great sheer-walled works straight off the street. */
+create_terrain METAL_BASE-194 {
+  base_terrain METAL_BASE-60
+  if HIGH_RISE
+    number_of_tiles 6
+    number_of_clumps 0.7
+  else
+    number_of_tiles 4
+    number_of_clumps 0.5
+  endif
+  set_scale_by_groups
+  clumping_factor 70
+  spacing_to_other_terrain_types 1
+  set_avoid_player_start_areas 3
+}
+
+/* City blocks: raised steel decks. They go down in waves, each block keeping
+   a street of open plating from every other. */
+create_terrain METAL_BASE-114 {
+  base_terrain METAL_BASE-60
+  number_of_tiles 10
+  number_of_clumps 1.4
+  set_scale_by_groups
+  clumping_factor 70
+  spacing_to_specific_terrain METAL_BASE-114 1
+  spacing_to_other_terrain_types 1
+  set_avoid_player_start_areas 2
+}
+create_terrain METAL_BASE-114 {
+  base_terrain METAL_BASE-60
+  number_of_tiles 10
+  number_of_clumps 1.4
+  set_scale_by_groups
+  clumping_factor 70
+  spacing_to_specific_terrain METAL_BASE-114 1
+  spacing_to_other_terrain_types 1
+  set_avoid_player_start_areas 2
+}
+create_terrain METAL_BASE-114 {
+  base_terrain METAL_BASE-60
+  number_of_tiles 8
+  number_of_clumps 1.4
+  set_scale_by_groups
+  clumping_factor 70
+  spacing_to_specific_terrain METAL_BASE-114 1
+  spacing_to_other_terrain_types 1
+  set_avoid_player_start_areas 2
+}
+if DISTRICTS
+  /* The grid city packs its blocks tighter. */
+  create_terrain METAL_BASE-114 {
+    base_terrain METAL_BASE-60
+    number_of_tiles 6
+    number_of_clumps 1.2
+    set_scale_by_groups
+    clumping_factor 70
+    spacing_to_specific_terrain METAL_BASE-114 1
+    spacing_to_other_terrain_types 1
+    set_avoid_player_start_areas 2
+  }
+endif
+
+/* Skyscrapers, rising from the middle of the wider blocks. */
+create_terrain METAL_BASE-230 {
+  base_terrain METAL_BASE-114
+  if HIGH_RISE
+    number_of_tiles 3
+    number_of_clumps 1.5
+  else
+    number_of_tiles 1.5
+    number_of_clumps 0.8
+  endif
+  set_scale_by_groups
+  clumping_factor 50
+  spacing_to_other_terrain_types 1
+}
+
+<CONNECTION_GENERATION>
+/* Every player can reach every other on the ground. A road cuts through a
+   block or a hall that would shut someone in, and where lava is in the way
+   it crosses on a causeway of cooled slag. */
+create_connect_all_players_land {
+  replace_terrain METAL_BASE-114 METAL_BASE-60
+  replace_terrain METAL_BASE-194 METAL_BASE-60
+  replace_terrain METAL_BASE-230 METAL_BASE-60
+  replace_terrain LAVA_BASE-16 LAVA_BASE-61
+  terrain_cost METAL_BASE-60 1
+  terrain_cost LAVA_BASE-61 5
+  terrain_cost METAL_BASE-114 6
+  terrain_cost METAL_BASE-194 8
+  terrain_cost METAL_BASE-230 10
+  terrain_cost LAVA_BASE-16 30
+  /* Roads and causeways one square wide, so a road beside a pool leaves it be. */
+  terrain_size METAL_BASE-60 0 0
+  terrain_size LAVA_BASE-61 0 0
+  terrain_size METAL_BASE-114 0 0
+  terrain_size METAL_BASE-194 0 0
+  terrain_size METAL_BASE-230 0 0
+  terrain_size LAVA_BASE-16 0 0
+}
+
+<OBJECTS_GENERATION>
+/* Doodads. Here one tile is one feature cell, 16 x 16 pixels: a game-size
+   square is 32 of them. Kinds such as METAL_TOWERS pick what suits the
+   ground. Scaled counts are for every 100 x 100 cells, about three squares
+   across, and grow with the map. */
+
+/* A start in each player's plaza. */
+create_object START_POSITION {
+  set_place_for_every_player
+  max_distance_to_players 0
+}
+
+/* A metal world: plenty of metal by each start, and more across the city. */
+create_object METAL_NODES {
+  number_of_objects 4
+  set_place_for_every_player
+  min_distance_to_players 10
+  max_distance_to_players 28
+  temp_min_distance_group_placement 6
+}
+create_object METAL_NODES {
+  number_of_objects 2
+  set_scaling_to_map_size
+  terrain_to_place_on METAL_BASE-60
+  min_distance_to_players 36
+  temp_min_distance_group_placement 18
+}
+
+/* Up on the blocks, metal for whoever takes the high ground. */
+create_object METAL_NODES {
+  number_of_objects 1
+  number_of_groups 0.4
+  set_scaling_to_map_size
+  terrain_to_place_on METAL_BASE-114
+  min_distance_to_players 24
+  temp_min_distance_group_placement 20
+}
+
+/* A geothermal vent near each start, and on the smelter and the fire river,
+   more steam rising from the broad fields of slag. */
+create_object GEO_VENTS {
+  number_of_objects 1
+  set_place_for_every_player
+  min_distance_to_players 12
+  max_distance_to_players 32
+}
+if DISTRICTS
+else
+  create_object GEO_VENTS {
+    number_of_objects 1
+    number_of_groups 0.1
+    set_scaling_to_map_size
+    terrain_to_place_on LAVA_BASE-61
+    min_distance_to_players 16
+    temp_min_distance_group_placement 24
+  }
+endif
+
+/* Towers crowding the rooftops of the blocks and the foundry halls. */
+create_object METAL_TOWERS {
+  number_of_objects 2
+  number_of_groups 0.6
+  group_placement_radius 4
+  set_scaling_to_map_size
+  terrain_to_place_on METAL_BASE-114
+  min_distance_group_placement 4
+  min_distance_to_players 12
+}
+create_object METAL_TOWERS {
+  number_of_objects 2
+  number_of_groups 0.4
+  group_placement_radius 4
+  set_scaling_to_map_size
+  terrain_to_place_on METAL_BASE-194
+  min_distance_group_placement 4
+}
+
+/* Runs of pipework along the streets, clear of the plazas. */
+create_object PIPES {
+  number_of_objects 3
+  number_of_groups 0.25
+  group_placement_radius 5
+  set_scaling_to_map_size
+  terrain_to_place_on METAL_BASE-60
+  min_distance_to_players 14
+  min_distance_group_placement 8
+}
+
+/* Air grilles let into the street plating. */
+create_object AERATION01S {
+  number_of_objects 1
+  number_of_groups 0.15
+  set_scaling_to_map_size
+  terrain_to_place_on METAL_BASE-60
+  min_distance_to_players 10
+  min_distance_group_placement 8
+}
+create_object AERATION02S {
+  number_of_objects 1
+  number_of_groups 0.15
+  set_scaling_to_map_size
+  terrain_to_place_on METAL_BASE-60
+  min_distance_to_players 10
+  min_distance_group_placement 8
+}
+
+/* The burnt-out footings of towers that came down. */
+create_object Tower04Scar {
+  number_of_objects 1
+  number_of_groups 0.05
+  set_scaling_to_map_size
+  terrain_to_place_on METAL_BASE-60
+  min_distance_to_players 16
+  min_distance_group_placement 20
+}
+create_object Tower07Scar {
+  number_of_objects 1
+  number_of_groups 0.05
+  set_scaling_to_map_size
+  terrain_to_place_on METAL_BASE-60
+  min_distance_to_players 16
+  min_distance_group_placement 20
+}
+
+/* Spires and nodes standing out of the smelter's and the river's slag. */
+if DISTRICTS
+else
+  create_object LAVA_SPIRES {
+    number_of_objects 1.5
+    set_scaling_to_map_size
+    terrain_to_place_on LAVA_BASE-61
+  }
+  create_object LAVA_NODES {
+    number_of_objects 1
+    set_scaling_to_map_size
+    terrain_to_place_on LAVA_BASE-61
+  }
+endif

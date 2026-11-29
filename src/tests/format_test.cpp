@@ -2,8 +2,10 @@
 #include "core/BlendColours.hpp"
 #include "core/AutoMetal.hpp"
 #include "core/BrushStrokes.hpp"
+#include "core/HeightShift.hpp"
 #include "core/DocumentNames.hpp"
 #include "core/RandomMap.hpp"
+#include "core/PieceFolders.hpp"
 #include "core/RmsScript.hpp"
 #include "core/EditorSettings.hpp"
 #include "core/I18n.hpp"
@@ -163,8 +165,8 @@ void testHeightGrid() {
     galaxy::LoadedMap map;
     map.tileWidth = 4;
     map.tileHeight = 4;
-    map.seaLevel = 75;
-    map.heights.assign(8 * 8, 85);
+    map.seaLevel = 50;
+    map.heights.assign(8 * 8, 60);
     std::vector<std::uint8_t> overlay(128 * 128 * 4);
     auto at = [&](int x, int y) {
         return overlay.data() + (static_cast<std::size_t>(y) * 128 + static_cast<std::size_t>(x)) * 4;
@@ -177,29 +179,38 @@ void testHeightGrid() {
         return std::array<std::uint8_t, 4>{pixel[0], pixel[1], pixel[2], pixel[3]};
     };
 
-    const auto flat = paint(85);
+    const auto flat = paint(60);
     const std::uint8_t* line = at(31, 16);
     const std::uint8_t* thicker = at(30, 16);
     const std::uint8_t* fill = at(29, 16);
     expect(flat[1] > flat[0] && flat[1] > flat[2], "flat ground height is green");
     expect(flat[3] > 0 && flat[3] < line[3] && thicker[3] == line[3] && fill[3] == flat[3], "height grid lines are a pixel thicker than the fill");
 
-    const auto deep = paint(0);
-    expect(deep[2] > deep[0] && deep[2] > deep[1], "height 0 is blue");
-    const auto shore = paint(75);
-    expect(shore[1] > shore[0] && shore[2] > shore[0] && shore[2] > 100, "height 75 is blue-green");
-    const auto land = paint(76);
-    expect(land[1] > land[0] && land[1] > land[2] && land[2] < 80 && shore[2] > land[2] + 40, "height 76 jumps to dark green");
-    const auto yellowGreen = paint(125);
-    expect(yellowGreen[1] > yellowGreen[0] && yellowGreen[0] > yellowGreen[2], "height 125 is yellow-green");
-    const auto yellow = paint(139);
-    expect(yellow[0] > 180 && yellow[1] > 180 && yellow[2] < 80, "height 139 is yellow");
-    const auto orange = paint(175);
-    expect(orange[0] > orange[1] && orange[1] > orange[2], "height 175 is orange");
-    const auto red = paint(219);
-    expect(red[0] > red[1] && red[0] > red[2] && red[1] < 80, "height 219 is red");
-    const auto violet = paint(255);
-    expect(violet[2] > violet[1] && violet[0] > 100 && violet[2] > 150, "height 255 is violet");
+    // Sea level 50: deep water 0 to 39, shallow water 40 to 50, land from 51 (core/HeightShift.hpp).
+    const auto navy = paint(0);
+    expect(navy[0] < 20 && navy[1] < 20 && navy[2] > 60 && navy[2] < 120, "height 0 is dark navy");
+    const auto royal = paint(20);
+    expect(royal[2] > 200 && royal[0] > 40 && royal[1] > royal[0], "height 20 is royal blue");
+    const auto sapphire = paint(39);
+    expect(sapphire[2] > 160 && sapphire[2] < 210 && sapphire[0] < 40 && sapphire[1] > 60, "height 39 is sapphire");
+    const auto cerulean = paint(40);
+    const auto baby = paint(50);
+    expect(cerulean[2] > cerulean[1] && cerulean[2] > cerulean[0], "height 40 is cerulean");
+    expect(baby[0] > 120 && baby[1] > 190 && baby[2] > 220, "height 50, sea level, is baby blue");
+    const auto land = paint(51);
+    expect(land[1] > land[0] && land[1] > land[2] && land[2] < 80 && baby[2] > land[2] + 40, "height 51 jumps to dark green");
+    const auto yellowGreen = paint(100);
+    expect(yellowGreen[1] > yellowGreen[0] && yellowGreen[0] > yellowGreen[2], "height 100 is yellow-green");
+    const auto yellow = paint(114);
+    expect(yellow[0] > 180 && yellow[1] > 180 && yellow[2] < 80, "height 114 is yellow");
+    const auto orange = paint(150);
+    expect(orange[0] > orange[1] && orange[1] > orange[2], "height 150 is orange");
+    const auto red = paint(194);
+    expect(red[0] > red[1] && red[0] > red[2] && red[1] < 80, "height 194 is red");
+    const auto violet = paint(230);
+    expect(violet[2] > violet[1] && violet[0] > 100 && violet[2] > 150, "height 230 is violet");
+    const auto top = paint(255);
+    expect(top == violet, "heights above 230 stay violet");
 }
 
 void testSaveRoundTrip(const galaxy::LoadedMap& map, const std::filesystem::path& destination, const std::string& label);
@@ -809,7 +820,7 @@ void testBlankMap() {
 
     const auto map = galaxy::createBlankMap(32, 48);
     expect(map.tileWidth == 32 && map.tileHeight == 48, "blank map size");
-    expect(map.seaLevel == 75, "blank map sea level");
+    expect(map.seaLevel == 50, "blank map sea level");
     expect(map.missionName == "Untitled Map", "blank map mission name");
     expect(map.tileCount == 1 && map.tileImages.size() == 1024 && map.tileImages.front() == 0x64, "blank map tile");
     expect(map.indices.size() == 32u * 48u && map.indices.front() == 0, "blank map indices");
@@ -1492,7 +1503,7 @@ int countKey(std::string_view text, std::string_view key) {
 void testMapSettings() {
     auto fresh = galaxy::createBlankMap(64, 64);
     const galaxy::MapSettings defaults = galaxy::readMapSettings(fresh);
-    expect(defaults.seaLevel == 75, "new map sea level");
+    expect(defaults.seaLevel == 50, "new map sea level");
     expect(defaults.name == "Untitled Map", "new map name");
     expect(defaults.description == "4 x 4 Map", "new map description");
     expect(defaults.players == "2" && defaults.memory == "16 mb", "new map notes");
@@ -5932,6 +5943,44 @@ struct SlopeTestGrid {
     }
 };
 
+// Sea level 50: every tileset height down by 25, heights of 7 or less kept and 8 to 32 settled at 7, and the names a
+// person reads moved with them.
+void testHeightShift() {
+    using galaxy::shiftedHeight;
+    using galaxy::shiftedHeightText;
+    expect(shiftedHeight(0) == 0 && shiftedHeight(1) == 1 && shiftedHeight(7) == 7, "heights of 7 or less stay");
+    expect(shiftedHeight(8) == 7 && shiftedHeight(20) == 7 && shiftedHeight(27) == 7 && shiftedHeight(32) == 7, "heights 8 to 32 settle at 7");
+    expect(shiftedHeight(33) == 8 && shiftedHeight(85) == 60 && shiftedHeight(219) == 194 && shiftedHeight(255) == 230, "higher heights drop by 25");
+    bool rising = true;
+    for (int h = 1; h < 256; ++h) {
+        rising = rising && shiftedHeight(h) >= shiftedHeight(h - 1);
+    }
+    expect(rising, "the shift never turns a slope over");
+    const auto same = [&](const char* before, const char* after) {
+        expect(shiftedHeightText(before) == after, std::string(before) + " shows as " + after + ", got " + shiftedHeightText(before));
+    };
+    same("Base-85", "Base-60");
+    same("Base-85-1", "Base-60-1");
+    same("Base-0-2", "Base-0-2");
+    same("Base-27", "Base-7");
+    same("Base-170", "Base-145");
+    same("Arm-85 Medium", "Arm-60 Medium");
+    same("Mountains-85", "Mountains-60");
+    same("Hill-85 16x16", "Hill-60 16x16");
+    same("Pool-86 32x32", "Pool-61 32x32");
+    same("Base-1 Misc 16x16", "Base-1 Misc 16x16");
+    same("Slope 85 to 219", "Slope 60 to 194");
+    same("Slope 85-1 to 190-2", "Slope 60-1 to 165-2");
+    same("Slope 189", "Slope 164");
+    same("Slope 78 to 194", "Slope 53 to 169");
+    same("DESERT_BASE-80", "DESERT_BASE-55");
+    same("LUSH_HILL-77_16X16", "LUSH_HILL-52_16X16");
+    same("Placed Hill_21", "Placed Hill_21");
+    same("Turn a Base-85 to Base-219 cliff into a slope", "Turn a Base-60 to Base-194 cliff into a slope");
+    same("create_elevation 7 {", "create_elevation 7 {");
+    same("Single-202-High-B", "Single-202-High-B");
+}
+
 void testSlopes() {
     using galaxy::kCornerAll;
     using galaxy::kCornerBottomLeft;
@@ -6610,7 +6659,7 @@ void testRmsReader() {
             "<LAND_GENERATION>\n"
             "base_terrain GREENWORLD_BASE-0\n"
             "create_land {\n"
-            "  terrain_type LAVA_BASE-86\n"
+            "  terrain_type LAVA_BASE-61\n"
             "  land_percent 25\n"
             "  land_position 50 50\n"
             "}\n");
@@ -6624,29 +6673,29 @@ void testRmsReader() {
     }
     {
         // Braces may touch the command, attributes repeat with the last one winning.
-        const RmsScript script = readScript("<TERRAIN_GENERATION>\ncreate_terrain DESERT_BASE-80{land_percent 5 land_percent 9}\n");
-        expect(script.commands.size() == 1 && script.commands[0].args.size() == 1 && script.commands[0].args[0].text == "DESERT_BASE-80",
+        const RmsScript script = readScript("<TERRAIN_GENERATION>\ncreate_terrain DESERT_BASE-55{land_percent 5 land_percent 9}\n");
+        expect(script.commands.size() == 1 && script.commands[0].args.size() == 1 && script.commands[0].args[0].text == "DESERT_BASE-55",
             "a brace touching the command still opens the block");
         expect(script.commands.size() == 1 && script.commands[0].find("land_percent")->args[0].integer() == 9, "the later attribute wins");
     }
     {
         const std::string text =
             "#define BIG\n"
-            "#const LAND GREENWORLD_BASE-85\n"
+            "#const LAND GREENWORLD_BASE-60\n"
             "#const HALF (40 / 2)\n"
             "#const MIXED (2 + 3 * 4)\n"
             "<LAND_GENERATION>\n"
-            "if TINY_MAP base_terrain LAVA_BASE-86\n"
+            "if TINY_MAP base_terrain LAVA_BASE-61\n"
             "elseif BIG base_terrain LAND\n"
-            "else base_terrain MARS_BASE-85\n"
+            "else base_terrain MARS_BASE-60\n"
             "endif\n"
             "create_land { land_percent HALF number_of_tiles MIXED }\n";
         const RmsScript plain = readScript(text);
-        expect(plain.commands.size() == 2 && plain.commands[0].args[0].text == "GREENWORLD_BASE-85", "elseif takes the first true branch and #const names a terrain");
+        expect(plain.commands.size() == 2 && plain.commands[0].args[0].text == "GREENWORLD_BASE-60", "elseif takes the first true branch and #const names a terrain");
         expect(plain.commands.size() == 2 && plain.commands[1].find("land_percent")->args[0].number == 20.0, "math divides");
         expect(plain.commands.size() == 2 && plain.commands[1].find("number_of_tiles")->args[0].number == 20.0, "math runs left to right: (2 + 3) * 4");
         const RmsScript tiny = readScript(text, 7, {"TINY_MAP"});
-        expect(tiny.commands.size() == 2 && tiny.commands[0].args[0].text == "LAVA_BASE-86", "a predefined condition picks the if branch");
+        expect(tiny.commands.size() == 2 && tiny.commands[0].args[0].text == "LAVA_BASE-61", "a predefined condition picks the if branch");
     }
     {
         // Every seed lands in one of the branches, and the chances add up.
@@ -6654,15 +6703,15 @@ void testRmsReader() {
         int second = 0;
         for (std::uint32_t seed = 1; seed <= 400; ++seed) {
             const RmsScript script = readScript(
-                "<LAND_GENERATION>\nstart_random\npercent_chance 30 base_terrain LAVA_BASE-86\npercent_chance 70 base_terrain MARS_BASE-85\nend_random\n", seed);
+                "<LAND_GENERATION>\nstart_random\npercent_chance 30 base_terrain LAVA_BASE-61\npercent_chance 70 base_terrain MARS_BASE-60\nend_random\n", seed);
             expect(script.commands.size() == 1, "one random branch runs");
             if (script.commands.size() == 1) {
-                (script.commands[0].args[0].text == "LAVA_BASE-86" ? first : second) += 1;
+                (script.commands[0].args[0].text == "LAVA_BASE-61" ? first : second) += 1;
             }
         }
         expect(first > 70 && first < 170 && first + second == 400, "percent_chance 30 is picked about 30% of the time: " + std::to_string(first));
-        const RmsScript again = readScript("<TERRAIN_GENERATION>\ncreate_terrain ICE_BASE-85 { number_of_clumps rnd(3,5) }\n", 99);
-        const RmsScript same = readScript("<TERRAIN_GENERATION>\ncreate_terrain ICE_BASE-85 { number_of_clumps rnd(3,5) }\n", 99);
+        const RmsScript again = readScript("<TERRAIN_GENERATION>\ncreate_terrain ICE_BASE-60 { number_of_clumps rnd(3,5) }\n", 99);
+        const RmsScript same = readScript("<TERRAIN_GENERATION>\ncreate_terrain ICE_BASE-60 { number_of_clumps rnd(3,5) }\n", 99);
         const int clumps = again.commands.empty() ? -1 : again.commands[0].find("number_of_clumps")->args[0].integer();
         expect(clumps >= 3 && clumps <= 5, "rnd stays inside its range");
         expect(!same.commands.empty() && same.commands[0].find("number_of_clumps")->args[0].integer() == clumps, "the same seed gives the same script");
@@ -6671,11 +6720,11 @@ void testRmsReader() {
         const RmsScript script = readScript(
             "<LAND_GENERATION>\n"
             "make_mountains 5\n"
-            "create_land { terrain_type GREENWORLD_BASE-85 wobble 3 land_percent 10 }\n"
-            "create_terrain LAVA_BASE-86 { land_percent 5 }\n"
+            "create_land { terrain_type GREENWORLD_BASE-60 wobble 3 land_percent 10 }\n"
+            "create_terrain LAVA_BASE-61 { land_percent 5 }\n"
             "/*broken comment*/\n"
             "<TERRAIN_GENERATION>\n"
-            "create_terrain LAVA_BASE-86 { number_of_clumps 2 base_size 4\n");
+            "create_terrain LAVA_BASE-61 { number_of_clumps 2 base_size 4\n");
         expect(hasMessage(script.messages, 2, "make_mountains"), "an unknown command is named with its line");
         expect(hasMessage(script.messages, 3, "wobble"), "an unknown attribute is named with its line");
         expect(hasMessage(script.messages, 4, "belongs under <TERRAIN_GENERATION>"), "a command in the wrong section is pointed out");
@@ -6689,13 +6738,13 @@ void testRmsReader() {
     {
         const RmsScript script = readScript("<LAND_GENERATION>\nif MISSING\nbase_terrain X\n");
         expect(hasMessage(script.messages, 2, "no endif"), "an if without endif is pointed out");
-        const RmsScript objects = readScript("<OBJECTS_GENERATION>\ncreate_object TREE { number_of_objects 5 }\n<TERRAIN_GENERATION>\ncreate_terrain ICE_BASE-85 { }\n");
+        const RmsScript objects = readScript("<OBJECTS_GENERATION>\ncreate_object TREE { number_of_objects 5 }\n<TERRAIN_GENERATION>\ncreate_terrain ICE_BASE-60 { }\n");
         expect(objects.commands.size() == 2 && objects.commands[0].name == "create_object" && objects.commands[1].name == "create_terrain",
             "objects are read, and later sections still read");
         expect(objects.commands.size() == 2 && objects.commands[0].find("number_of_objects")->args[0].integer() == 5, "create_object keeps its attributes");
     }
     {
-        const std::string text = "/* note /* deep */ still */ <LAND_GENERATION>\n#const N (2 * 3)\nif BIG create_land{ terrain_type LAVA_BASE-86 land_percent rnd(2,5) } endif /*no";
+        const std::string text = "/* note /* deep */ still */ <LAND_GENERATION>\n#const N (2 * 3)\nif BIG create_land{ terrain_type LAVA_BASE-61 land_percent rnd(2,5) } endif /*no";
         const std::vector<RmsWordSpan> spans = rmsWordSpans(text);
         const auto kindOf = [&](const std::string& word) {
             for (const RmsWordSpan& span : spans) {
@@ -6714,7 +6763,7 @@ void testRmsReader() {
         expect(kindOf("create_land") == static_cast<int>(RmsWordKind::Command), "a command touching its brace is still a command");
         expect(kindOf("{") == static_cast<int>(RmsWordKind::Brace), "a brace is its own word");
         expect(kindOf("terrain_type") == static_cast<int>(RmsWordKind::Attribute), "attributes are attributes");
-        expect(kindOf("LAVA_BASE-86") == static_cast<int>(RmsWordKind::Terrain), "terrain names are terrains");
+        expect(kindOf("LAVA_BASE-61") == static_cast<int>(RmsWordKind::Terrain), "terrain names are terrains");
         expect(kindOf("rnd(2,5)") == static_cast<int>(RmsWordKind::Number), "rnd is a number");
         expect(kindOf("/*no") == static_cast<int>(RmsWordKind::Plain), "a comment without its space is not coloured as one");
         expect(kindOf("BIG") == static_cast<int>(RmsWordKind::Plain), "a condition name stays plain");
@@ -7837,15 +7886,15 @@ void testStartsAndResources() {
 
 void testStampBrushes() {
     using namespace galaxy;
-    expect(stampBrushScriptName("Lava", "Pool-86 16x16") == "LAVA_POOL-86_16X16" && stampBrushScriptName("GreenWorld", "Island 8x8") == "GREENWORLD_ISLAND_8X8",
+    expect(stampBrushScriptName("Lava", "Pool-86 16x16") == "LAVA_POOL-61_16X16" && stampBrushScriptName("GreenWorld", "Island 8x8") == "GREENWORLD_ISLAND_8X8",
         "a stamp button's script name is its world and its name");
     const std::vector<RandomMapStampBrush> brushes = {
-        {"GREENWORLD_HILL-85_8X8", "GREENWORLD_BASE-85", {{"h8", 8, 8}}},
-        {"GREENWORLD_HILL-85_16X16", "GREENWORLD_BASE-85", {{"h16", 16, 16}}},
+        {"GREENWORLD_HILL-60_8X8", "GREENWORLD_BASE-60", {{"h8", 8, 8}}},
+        {"GREENWORLD_HILL-60_16X16", "GREENWORLD_BASE-60", {{"h16", 16, 16}}},
         {"GREENWORLD_ISLAND_8X8", "GREENWORLD_BASE-0", {{"i16", 16, 16}}},
-        {"GREENWORLD_ROUGH-85", "GREENWORLD_BASE-85", {{"r8", 8, 8}}},
+        {"GREENWORLD_ROUGH-60", "GREENWORLD_BASE-60", {{"r8", 8, 8}}},
         // Desert's plateaus mix sizes, rectangles among them.
-        {"DESERT_PLATEAUS-80", "GREENWORLD_BASE-85", {{"p32", 32, 32}, {"p56", 56, 32}}},
+        {"DESERT_PLATEAUS-55", "GREENWORLD_BASE-60", {{"p32", 32, 32}, {"p56", 56, 32}}},
     };
     const auto sizeOf = [&](const std::string& path) {
         for (const RandomMapStampBrush& brush : brushes) {
@@ -7860,7 +7909,7 @@ void testStampBrushes() {
     const BrushGraph graph({0, 85}, {"Green", "Green"});
     BrushCanvas canvas(13, 9, graph);
     RmsTerrainNames names;
-    names.find = [](std::string_view name) { return name == "GREENWORLD_BASE-0" ? 0 : (name == "GREENWORLD_BASE-85" ? 1 : -1); };
+    names.find = [](std::string_view name) { return name == "GREENWORLD_BASE-0" ? 0 : (name == "GREENWORLD_BASE-60" ? 1 : -1); };
     names.isStamp = [&](std::string_view name) {
         for (const RandomMapStampBrush& brush : brushes) {
             if (brush.name == name) {
@@ -7872,11 +7921,11 @@ void testStampBrushes() {
     std::mt19937 rng(5);
     const RmsScript script = readScript(
         "<TERRAIN_GENERATION>\n"
-        "create_terrain DESERT_PLATEAUS-80 { number_of_clumps 4 }\n"
-        "create_terrain GREENWORLD_HILL-85_16X16 { number_of_clumps 6 spacing_to_other_terrain_types 1 }\n"
-        "create_terrain GREENWORLD_HILL-85_8X8 { number_of_clumps 30 }\n"
-        "create_terrain GREENWORLD_ISLAND_8X8 { number_of_clumps 2 base_terrain GREENWORLD_BASE-85 }\n"
-        "create_terrain GREENWORLD_ROUGH-85 { land_percent 2 }\n");
+        "create_terrain DESERT_PLATEAUS-55 { number_of_clumps 4 }\n"
+        "create_terrain GREENWORLD_HILL-60_16X16 { number_of_clumps 6 spacing_to_other_terrain_types 1 }\n"
+        "create_terrain GREENWORLD_HILL-60_8X8 { number_of_clumps 30 }\n"
+        "create_terrain GREENWORLD_ISLAND_8X8 { number_of_clumps 2 base_terrain GREENWORLD_BASE-60 }\n"
+        "create_terrain GREENWORLD_ROUGH-60 { land_percent 2 }\n");
     RandomMapOptions options;
     RmsCanvas& plain = canvas;
     RandomMapOutcome outcome = runRandomMapScript(script, plain, names, options, rng);
@@ -7923,8 +7972,8 @@ void testStampBrushes() {
         BrushCanvas ground(13, 9, graph);
         const RmsScript hills = readScript(
             "<ELEVATION_GENERATION>\n"
-            "create_elevation 2 { base_terrain GREENWORLD_BASE-85 number_of_clumps 6 number_of_tiles 2000 }\n"
-            "create_elevation 7 { base_terrain GREENWORLD_BASE-85 number_of_clumps 6 }\n"
+            "create_elevation 2 { base_terrain GREENWORLD_BASE-60 number_of_clumps 6 number_of_tiles 2000 }\n"
+            "create_elevation 7 { base_terrain GREENWORLD_BASE-60 number_of_clumps 6 }\n"
             "create_elevation 3 { number_of_clumps 2 }\n"
             "create_elevation 3 { base_terrain GREENWORLD_BASE-0 number_of_clumps 2 }\n");
         RmsCanvas& plainGround = ground;
@@ -8079,14 +8128,60 @@ void testRandomMapTiles() {
     };
     const RandomMapTiles tiles(sections);
     expect(tiles.paints().size() == 5, "every base is a paint");
-    const int grass = tiles.findPaint("greenworld_base-85");
-    expect(grass >= 0 && tiles.paints()[static_cast<std::size_t>(grass)].terrain == "GREENWORLD_BASE-85", "terrain names ignore case");
-    expect(tiles.findPaint("GREENWORLD_BASE-86") < 0, "an unknown base is not a paint");
-    const std::vector<int> levels = tiles.levelsFor({tiles.findPaint("LAVA_BASE-86")});
+    // The folder a cell's piece comes from, the same for the Tile Brush and the generator.
+    {
+        const auto folder = [](std::array<PieceCorner, 4> corners, TransitionStyle style, const char* fallback) {
+            PieceCorner low = corners[0];
+            PieceCorner high = corners[0];
+            for (const PieceCorner& corner : corners) {
+                low = corner.height < low.height ? corner : low;
+                high = corner.height > high.height ? corner : high;
+            }
+            return brushPieceFolder(corners, low, high, style, fallback);
+        };
+        const PieceCorner water{"Evergreen", 0};
+        const PieceCorner grass2{"Evergreen2", 85};
+        expect(folder({grass2, grass2, water, water}, TransitionStyle::Coast, "Evergreen") == "Evergreen2",
+            "Evergreen2's coast into Evergreen's water is filed under Evergreen2");
+        expect(folder({PieceCorner{"Evergreen2", 190}, PieceCorner{"Evergreen2", 190}, PieceCorner{"Evergreen", 85}, PieceCorner{"Evergreen", 85}},
+                   TransitionStyle::Cliff, "Evergreen") == "Evergreen2-Evergreen",
+            "the cliffs from Base-85-1 up to Base-190-2 are filed in Evergreen2-Evergreen");
+        expect(folder({PieceCorner{"Evergreen", 255}, PieceCorner{"Evergreen", 255}, PieceCorner{"Evergreen", 190}, PieceCorner{"Evergreen", 190}},
+                   TransitionStyle::Cliff, "Evergreen") == "Evergreen-190",
+            "Evergreen's cliffs up to Base-255 are filed in Evergreen-190");
+        expect(folder({PieceCorner{"Metal", 85}, PieceCorner{"Metal", 85}, PieceCorner{"Metal2", 0}, PieceCorner{"Metal2", 0}},
+                   TransitionStyle::Coast, "Metal2") == "Metal2",
+            "Metal's coast into Metal2's water is filed under Metal2");
+        expect(folder({PieceCorner{"SnowyEvergreen", 65}, PieceCorner{"SnowyEvergreen", 65}, PieceCorner{"SnowyEvergreen", 0}, PieceCorner{"SnowyEvergreen", 0}},
+                   TransitionStyle::ShallowDeep, "SnowyEvergreen") == kSnowShallowFolder,
+            "SnowyEvergreen's shallows are filed in SnowyEvergreen-65");
+        expect(folder({PieceCorner{"Lava", 86}, PieceCorner{"Lava", 86}, PieceCorner{"Lava", 76}, PieceCorner{"Lava", 76}},
+                   TransitionStyle::Cliff, "Lava") == kLavaShoreFolder,
+            "Lava's low shore is filed in Lava-76");
+        expect(folder({PieceCorner{"GreenWorld", 219}, PieceCorner{"GreenWorld", 219}, PieceCorner{"GreenWorld", 85}, PieceCorner{"GreenWorld", 85}},
+                   TransitionStyle::Cliff, "GreenWorld") == "GreenWorld",
+            "a plain cliff comes from its own world's folder");
+        // Metal has a Base-219 but no coastal cliffs, so its water reaches it through Base-85.
+        const BrushGraph metal({0, 85, 219}, {"Metal", "Metal", "Metal"}, true);
+        expect(metal.style(0, 2) == TransitionStyle::None && metal.distance(0, 2) == 2, "Metal's water does not join its Base-219 directly");
+        const BrushGraph green({0, 85, 219}, {"Green", "Green", "Green"}, true);
+        expect(green.style(0, 2) == TransitionStyle::CoastalCliffDeep, "GreenWorld's water joins its Base-219 through a coastal cliff");
+        // Quagmire's ground has no blends with Archipelago's sand or Lava's ground.
+        const BrushGraph quagArchi({78, 85}, {"Archi", "Quag"}, true);
+        expect(quagArchi.style(0, 1) == TransitionStyle::None, "Quagmire does not blend with Archipelago's sand");
+        const BrushGraph quagLava({85, 86}, {"Quag", "Lava"}, true);
+        expect(quagLava.style(0, 1) == TransitionStyle::None, "Quagmire does not blend with Lava's ground");
+        const BrushGraph quagGreen({85, 85}, {"Quag", "Green"}, true);
+        expect(quagGreen.style(0, 1) == TransitionStyle::WorldBlend, "Quagmire still blends with GreenWorld");
+    }
+    const int grass = tiles.findPaint("greenworld_base-60");
+    expect(grass >= 0 && tiles.paints()[static_cast<std::size_t>(grass)].terrain == "GREENWORLD_BASE-60", "terrain names ignore case");
+    expect(tiles.findPaint("GREENWORLD_BASE-61") < 0, "an unknown base is not a paint");
+    const std::vector<int> levels = tiles.levelsFor({tiles.findPaint("LAVA_BASE-61")});
     expect(levels.size() == 2 && tiles.paints()[static_cast<std::size_t>(levels[0])].height == 41, "a world brings all its bases, lowest first");
     expect(tiles.liquidOf("Lava") == "Lava" && tiles.liquidOf("GreenWorld") == "Water", "Lava's coasts name the sea Lava");
     expect(tiles.strokes(tiles.paints()[static_cast<std::size_t>(grass)], 32).size() == 1, "a 32 x 32 GreenWorld stroke is found");
-    expect(tiles.strokes(tiles.paints()[static_cast<std::size_t>(tiles.findPaint("MARS_BASE-85"))], 16).empty(),
+    expect(tiles.strokes(tiles.paints()[static_cast<std::size_t>(tiles.findPaint("MARS_BASE-60"))], 16).empty(),
         "Mars has no strokes, so its base section fills a cell");
 
     // A whole map from the real tileset, when the build folder has it.
@@ -8097,25 +8192,36 @@ void testRandomMapTiles() {
     }
     const TilesetArchive archive = openTilesetArchive(path);
     const RandomMapTiles real(archive.sections);
-    expect(real.findPaint("GREENWORLD_BASE-85") >= 0 && real.findPaint("LAVA_BASE-86") >= 0, "the random map tileset has GreenWorld and Lava");
+    expect(real.findPaint("GREENWORLD_BASE-60") >= 0 && real.findPaint("LAVA_BASE-61") >= 0, "the random map tileset has GreenWorld and Lava");
     const char* scripts[] = {
         "<LAND_GENERATION>\nbase_terrain GREENWORLD_BASE-0\n"
-        "create_player_lands { terrain_type GREENWORLD_BASE-85 land_percent 50 base_size 2 }\n"
-        "<TERRAIN_GENERATION>\ncreate_terrain GREENWORLD_BASE-219 { base_terrain GREENWORLD_BASE-85 land_percent 8 number_of_clumps 3 }\n"
-        "create_terrain GREENWORLD_BASE-68 { base_terrain GREENWORLD_BASE-0 land_percent 6 number_of_clumps 4 }\n",
+        "create_player_lands { terrain_type GREENWORLD_BASE-60 land_percent 50 base_size 2 }\n"
+        "<TERRAIN_GENERATION>\ncreate_terrain GREENWORLD_BASE-194 { base_terrain GREENWORLD_BASE-60 land_percent 8 number_of_clumps 3 }\n"
+        "create_terrain GREENWORLD_BASE-43 { base_terrain GREENWORLD_BASE-0 land_percent 6 number_of_clumps 4 }\n",
         "<LAND_GENERATION>\nbase_terrain GREENWORLD_BASE-0\n"
-        "create_land { terrain_type DESERT_BASE-80 land_position 50 50 base_size 2 number_of_tiles 4 }\n"
-        "create_land { terrain_type ICE_BASE-85 land_position 20 20 base_size 1 number_of_tiles 2 }\n",
-        "<LAND_GENERATION>\nbase_terrain LAVA_BASE-86\n"
-        "create_player_lands { terrain_type GREENWORLD_BASE-85 land_percent 40 base_size 2 }\n"
-        "create_land { terrain_type DESERT_BASE-80 land_percent 15 land_position 50 50 base_size 1 }\n"
-        "<TERRAIN_GENERATION>\ncreate_terrain MARS_BASE-85 { base_terrain LAVA_BASE-86 land_percent 10 number_of_clumps 3 }\n",
+        "create_land { terrain_type DESERT_BASE-55 land_position 50 50 base_size 2 number_of_tiles 4 }\n"
+        "create_land { terrain_type ICE_BASE-60 land_position 20 20 base_size 1 number_of_tiles 2 }\n",
+        "<LAND_GENERATION>\nbase_terrain LAVA_BASE-61\n"
+        "create_player_lands { terrain_type GREENWORLD_BASE-60 land_percent 40 base_size 2 }\n"
+        "create_land { terrain_type DESERT_BASE-55 land_percent 15 land_position 50 50 base_size 1 }\n"
+        "<TERRAIN_GENERATION>\ncreate_terrain MARS_BASE-60 { base_terrain LAVA_BASE-61 land_percent 10 number_of_clumps 3 }\n",
+        // Pairs filed in folders of their own: Evergreen2's grass on Evergreen's water, Metal's land on Metal2's dark
+        // water, SnowyEvergreen's shallows in its water, and Metal's Base-219 rising out of its water.
+        "<LAND_GENERATION>\nbase_terrain EVERGREEN_BASE-0\n"
+        "create_player_lands { terrain_type EVERGREEN2_BASE-60 land_percent 40 base_size 2 }\n",
+        "<LAND_GENERATION>\nbase_terrain METAL2_BASE-0\n"
+        "create_player_lands { terrain_type METAL_BASE-60 land_percent 40 base_size 2 }\n",
+        "<LAND_GENERATION>\nbase_terrain SNOWYEVERGREEN_BASE-0\n"
+        "create_player_lands { terrain_type SNOWYEVERGREEN_BASE-60 land_percent 30 base_size 1 }\n"
+        "<TERRAIN_GENERATION>\ncreate_terrain SNOWYEVERGREEN_BASE-40 { base_terrain SNOWYEVERGREEN_BASE-0 land_percent 10 number_of_clumps 3 }\n",
+        "<LAND_GENERATION>\nbase_terrain METAL_BASE-0\n"
+        "create_player_lands { terrain_type METAL_BASE-194 land_percent 30 base_size 1 }\n",
     };
     for (const char* text : scripts) {
         std::mt19937 rng(21);
         const RmsScript script = readScript(text, 21);
         std::vector<int> used;
-        for (const std::string& name : rmsTerrainNames(script, "GREENWORLD_BASE-85")) {
+        for (const std::string& name : rmsTerrainNames(script, "GREENWORLD_BASE-60")) {
             used.push_back(real.findPaint(name));
         }
         const std::vector<int> levels = real.levelsFor(used);
@@ -8126,7 +8232,7 @@ void testRandomMapTiles() {
             const auto found = std::find(levels.begin(), levels.end(), paint);
             return found == levels.end() ? -1 : static_cast<int>(found - levels.begin());
         };
-        names.fallback = names.find("GREENWORLD_BASE-85");
+        names.fallback = names.find("GREENWORLD_BASE-60");
         RandomMapOptions options;
         options.players = 2;
         const RandomMapOutcome outcome = runRandomMapScript(script, canvas, names, options, rng);
@@ -8148,6 +8254,54 @@ void testRandomMapTiles() {
             expect(std::count(canvas.nodes().begin(), canvas.nodes().end(), level) > 0, type->args[0].text + " survives on the map");
         }
         expect(!plan.stamps.empty(), "the plan stamps the map");
+    }
+
+    // Lava's Base-41 pours straight into Metal's Base-85 through the Lava-Metal coasts, with no Lava Base-86 between.
+    {
+        const std::vector<int> levels = real.levelsFor({real.findPaint("METAL_BASE-60"), real.findPaint("LAVA_BASE-16")});
+        const BrushGraph graph = real.graphFor(levels);
+        int lava = -1;
+        int metal = -1;
+        for (std::size_t i = 0; i < levels.size(); ++i) {
+            const std::string& terrain = real.paints()[static_cast<std::size_t>(levels[i])].terrain;
+            lava = terrain == "LAVA_BASE-16" ? static_cast<int>(i) : lava;
+            metal = terrain == "METAL_BASE-60" ? static_cast<int>(i) : metal;
+        }
+        expect(lava >= 0 && metal >= 0 && graph.style(lava, metal) == TransitionStyle::Coast,
+            "the random map graph joins Lava Base-41 to Metal Base-85 by a coast");
+        bool allFromLavaMetal = true;
+        int cells = 0;
+        for (const std::array<int, 4>& corners : {std::array<int, 4>{lava, metal, metal, metal}, std::array<int, 4>{lava, lava, metal, metal},
+                                                  std::array<int, 4>{lava, lava, lava, metal}, std::array<int, 4>{metal, lava, metal, lava}}) {
+            const std::vector<const RandomMapSection*> found = real.pieces(graph, levels, corners);
+            cells += !found.empty();
+            for (const RandomMapSection* section : found) {
+                allFromLavaMetal = allFromLavaMetal && section->category == "Lava-Metal";
+            }
+        }
+        expect(cells == 4 && allFromLavaMetal, "Lava-Metal coast cells take their pieces from the Lava-Metal folder: "
+            + std::to_string(cells) + " of 4 found");
+        // And a whole map of lava pools in Metal plating draws with no missing pieces.
+        std::mt19937 rng(5);
+        const RmsScript script = readScript(
+            "<LAND_GENERATION>\nbase_terrain METAL_BASE-60\n"
+            "<TERRAIN_GENERATION>\ncreate_terrain LAVA_BASE-16 { base_terrain METAL_BASE-60 land_percent 12 number_of_clumps 4 }\n", 5);
+        BrushCanvas canvas(17, 17, graph);
+        RmsTerrainNames names;
+        names.find = [&](std::string_view name) {
+            const int paint = real.findPaint(name);
+            const auto found = std::find(levels.begin(), levels.end(), paint);
+            return found == levels.end() ? -1 : static_cast<int>(found - levels.begin());
+        };
+        names.fallback = metal;
+        RandomMapOptions options;
+        options.players = 2;
+        runRandomMapScript(script, canvas, names, options, rng);
+        const int left = canvas.repair([&](const std::array<int, 4>& corners) { return !real.pieces(canvas.graph(), levels, corners).empty(); });
+        const RandomMapStampPlan plan = planRandomMapStamps(real, levels, canvas, rng);
+        const int slag = names.find("LAVA_BASE-61");
+        expect(left == 0 && plan.missingCells == 0, "lava pools in Metal plating have every piece");
+        expect(std::count(canvas.nodes().begin(), canvas.nodes().end(), slag) == 0, "lava pools in Metal plating need no Lava Base-86 rim");
     }
 }
 
@@ -8261,6 +8415,7 @@ int main() {
     testBlendColours();
     testRivers();
     testRidges();
+    testHeightShift();
     testSlopes();
     testFavorites();
     testArchiveDocument();
