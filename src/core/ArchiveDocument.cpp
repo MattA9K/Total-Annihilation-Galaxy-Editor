@@ -1,4 +1,5 @@
 #include "core/ArchiveDocument.hpp"
+#include "format/StreamIO.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -531,7 +532,9 @@ int ArchiveDocument::applyImport(const ImportPlan& plan, bool replace) {
             const std::streamoff length = in.tellg();
             in.seekg(0, std::ios::beg);
             bytes.resize(static_cast<std::size_t>(std::max<std::streamoff>(length, 0)));
-            if (!bytes.empty()) in.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+            if (!bytes.empty() && !readFully(in, bytes.data(), bytes.size())) {
+                in.setstate(std::ios::failbit);
+            }
         }
         if (!in) {
             failure = "Could not read \"" + toUtf8(file.source.filename()) + "\".";
@@ -795,7 +798,7 @@ ExportResult ArchiveDocument::exportTo(const std::vector<std::string>& paths, co
             fs::create_directories(target.parent_path(), dirError);
             const std::vector<std::uint8_t> bytes = read(file);
             std::ofstream out(target, std::ios::binary | std::ios::trunc);
-            if (out && !bytes.empty()) out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+            if (out && !bytes.empty()) writeFully(out, bytes.data(), bytes.size());
             if (!out) throw std::runtime_error("Could not write \"" + toUtf8(target) + "\".");
             ++result.files;
         }

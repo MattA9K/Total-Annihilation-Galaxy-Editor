@@ -6,6 +6,7 @@
 #include "core/DocumentNames.hpp"
 #include "core/RandomMap.hpp"
 #include "core/PieceFolders.hpp"
+#include "format/StreamIO.hpp"
 #include "core/RmsScript.hpp"
 #include "core/EditorSettings.hpp"
 #include "core/I18n.hpp"
@@ -8113,6 +8114,33 @@ void testBrushCanvas() {
     expect(left >= 0, "repair reports what is left");
 }
 
+// Big files are read and written in pieces, since Windows refuses one read or write over 2 GB.
+void testStreamPieces() {
+    using namespace galaxy;
+    const std::size_t size = kStreamPieceBytes * 2 + 12345;
+    std::vector<std::uint8_t> bytes(size);
+    for (std::size_t i = 0; i < size; ++i) {
+        bytes[i] = static_cast<std::uint8_t>((i * 2654435761u) >> 13);
+    }
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "galaxy-stream-pieces.bin";
+    {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        expect(writeFully(out, bytes.data(), bytes.size()), "a buffer of several pieces is written");
+    }
+    std::vector<std::uint8_t> back(size);
+    {
+        std::ifstream in(path, std::ios::binary);
+        expect(readFully(in, back.data(), back.size()), "a buffer of several pieces is read");
+    }
+    expect(back == bytes, "the pieces come back in order");
+    std::vector<std::uint8_t> longer(size + 1);
+    {
+        std::ifstream in(path, std::ios::binary);
+        expect(!readFully(in, longer.data(), longer.size()), "a file shorter than asked for is a failed read");
+    }
+    std::filesystem::remove(path);
+}
+
 void testRandomMapTiles() {
     using namespace galaxy;
     std::vector<TilesetSection> sections = {
@@ -8408,6 +8436,7 @@ int main() {
     testStartsAndResources();
     testStampBrushes();
     testAutoMetal();
+    testStreamPieces();
     testRandomMapTiles();
     testVanillaLimits();
     testBrushStrokeNames();

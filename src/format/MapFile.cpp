@@ -1,4 +1,5 @@
 #include "format/MapFile.hpp"
+#include "format/StreamIO.hpp"
 
 #include "format/HpiArchive.hpp"
 #include "format/TaPalette.hpp"
@@ -67,8 +68,7 @@ std::vector<std::uint8_t> readEntireFile(const std::filesystem::path& path) {
     in.seekg(0, std::ios::beg);
     std::vector<std::uint8_t> data(static_cast<std::size_t>(size));
     if (!data.empty()) {
-        in.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size()));
-        require(static_cast<bool>(in), "Could not read " + path.string());
+        require(readFully(in, data.data(), data.size()), "Could not read " + path.string());
     }
     return data;
 }
@@ -599,8 +599,7 @@ void writeBinaryFile(const std::filesystem::path& path, const std::vector<std::u
     {
         std::ofstream out(temp, std::ios::binary | std::ios::trunc);
         require(static_cast<bool>(out), "Could not write " + temp.string());
-        out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-        require(static_cast<bool>(out), "Could not write " + temp.string());
+        require(writeFully(out, bytes.data(), bytes.size()), "Could not write " + temp.string());
     }
     std::error_code error;
     std::filesystem::rename(temp, path, error);
