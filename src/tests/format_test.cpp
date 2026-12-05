@@ -8194,13 +8194,22 @@ void testRandomMapTiles() {
         expect(metal.style(0, 2) == TransitionStyle::None && metal.distance(0, 2) == 2, "Metal's water does not join its Base-219 directly");
         const BrushGraph green({0, 85, 219}, {"Green", "Green", "Green"}, true);
         expect(green.style(0, 2) == TransitionStyle::CoastalCliffDeep, "GreenWorld's water joins its Base-219 through a coastal cliff");
-        // Quagmire's ground has no blends with Archipelago's sand or Lava's ground.
+        // Quagmire's ground blends with Archipelago's and Desert's sand and Lava's ground, and the piece marks Quagmire.
         const BrushGraph quagArchi({78, 85}, {"Archi", "Quag"}, true);
-        expect(quagArchi.style(0, 1) == TransitionStyle::None, "Quagmire does not blend with Archipelago's sand");
+        expect(brushPieceName(quagArchi, {1, 1, 0, 0}) == "Blend-QuagArchi-T", "Quagmire blends with Archipelago's sand");
+        const BrushGraph quagDesert({80, 85}, {"Desert", "Quag"}, true);
+        expect(brushPieceName(quagDesert, {1, 1, 0, 0}) == "Blend-QuagDesert-T", "Quagmire blends with Desert's sand");
         const BrushGraph quagLava({85, 86}, {"Quag", "Lava"}, true);
-        expect(quagLava.style(0, 1) == TransitionStyle::None, "Quagmire does not blend with Lava's ground");
+        expect(brushPieceName(quagLava, {0, 0, 1, 1}) == "Blend-QuagLava-T", "Quagmire blends with Lava's ground");
         const BrushGraph quagGreen({85, 85}, {"Quag", "Green"}, true);
         expect(quagGreen.style(0, 1) == TransitionStyle::WorldBlend, "Quagmire still blends with GreenWorld");
+        // Quagmire blends with Lush's lower ground, and the piece marks Quagmire whichever is painted over the other.
+        const BrushGraph quagLush({77, 85}, {"Lush", "Quag"}, true);
+        expect(quagLush.style(0, 1) == TransitionStyle::WorldBlend && brushPieceName(quagLush, {1, 1, 0, 0}) == "Blend-QuagLush-T"
+                && brushPieceName(quagLush, {0, 0, 1, 1}) == "Blend-QuagLush-B",
+            "Quagmire and Lush join with a Blend-QuagLush piece");
+        const BrushGraph quagLushGreen({77, 85, 85}, {"Lush", "Quag", "Green"}, true);
+        expect(brushPieceName(quagLushGreen, {1, 1, 2, 0}) == "Blend-Tri-Quag-T-Green-L-Lush", "Quagmire, GreenWorld and Lush share a three-way piece");
     }
     const int grass = tiles.findPaint("greenworld_base-60");
     expect(grass >= 0 && tiles.paints()[static_cast<std::size_t>(grass)].terrain == "GREENWORLD_BASE-60", "terrain names ignore case");
@@ -8244,6 +8253,10 @@ void testRandomMapTiles() {
         "<TERRAIN_GENERATION>\ncreate_terrain SNOWYEVERGREEN_BASE-40 { base_terrain SNOWYEVERGREEN_BASE-0 land_percent 10 number_of_clumps 3 }\n",
         "<LAND_GENERATION>\nbase_terrain METAL_BASE-0\n"
         "create_player_lands { terrain_type METAL_BASE-194 land_percent 30 base_size 1 }\n",
+        // Quagmire beside Lush, with a third land near both.
+        "<LAND_GENERATION>\nbase_terrain LUSH_BASE-52\n"
+        "create_player_lands { terrain_type QUAGMIRE_BASE-60 land_percent 30 base_size 2 }\n"
+        "<TERRAIN_GENERATION>\ncreate_terrain GREENWORLD_BASE-60 { base_terrain LUSH_BASE-52 land_percent 15 number_of_clumps 5 }\n",
     };
     for (const char* text : scripts) {
         std::mt19937 rng(21);

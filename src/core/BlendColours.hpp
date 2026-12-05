@@ -378,6 +378,20 @@ inline bool quagmireTileIsQuagmire(const std::uint8_t* bytes) {
     return redBlue >= 40 * 1024 && redGreen >= 12 * 1024 && redGreen < 36 * 1024;
 }
 
+// Desert's sand has Quagmire's hue and Archipelago's is paler still, so these two are told apart by brightness:
+// red, green and blue add up to about 230 on Quagmire mud, 435 on Desert sand and 650 on Archipelago's. Each test
+// splits its pair halfway.
+inline bool tileIsDarkerThan(const std::uint8_t* bytes, int level) {
+    long sum = 0;
+    for (int i = 0; i < 1024; ++i) {
+        const std::uint8_t* color = kTaPalette[bytes[i]];
+        sum += static_cast<long>(color[0]) + color[1] + color[2];
+    }
+    return sum < static_cast<long>(level) * 1024;
+}
+inline bool quagmireDesertTileIsQuagmire(const std::uint8_t* bytes) { return tileIsDarkerThan(bytes, 332); }
+inline bool quagmireArchiTileIsQuagmire(const std::uint8_t* bytes) { return tileIsDarkerThan(bytes, 440); }
+
 // One pair of lands told apart by a colour test: tiles of yesBase must pass and tiles of noBase must
 // not. The bases are section paths under sections/BaseTiles in the favorites archive.
 struct BlendColourPair {
@@ -485,6 +499,10 @@ inline constexpr BlendColourPair kBlendColourPairs[] = {
     {"Quagmire / Crystal", "Quagmire/Base-85", "Crystal/Base-85", quagmireTileIsQuagmire},
     {"Quagmire / Ice", "Quagmire/Base-85", "Ice/Base-85", quagmireTileIsQuagmire},
     {"Quagmire / Metal", "Quagmire/Base-85", "Metal/Base-85", quagmireTileIsQuagmire},
+    {"Quagmire / Lush", "Quagmire/Base-85", "Lush/Base-77", quagmireTileIsQuagmire},
+    {"Quagmire / Lava", "Quagmire/Base-85", "Lava/Base-86", quagmireTileIsQuagmire},
+    {"Quagmire / Archipelago", "Quagmire/Base-85", "Archipelago/Base-78", quagmireArchiTileIsQuagmire},
+    {"Quagmire / Desert", "Quagmire/Base-85", "Desert/Base-80", quagmireDesertTileIsQuagmire},
     {"Quagmire / GreenWorld water", "Quagmire/Base-0", "GreenWorld/Base-0", quagmireWaterTileIsQuagmire},
     {"Quagmire / Ice water", "Quagmire/Base-0", "Ice/Base-0", quagmireWaterTileIsQuagmire},
     {"Quagmire / Metal water", "Quagmire/Base-0", "Metal/Base-0", quagmireWaterTileIsQuagmire},

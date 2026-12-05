@@ -697,7 +697,8 @@ public:
                         const bool desert85 = rule.lowerHeight == 80 && rule.upperHeight == 85
                             && (namedPair("Acid", "Desert") || namedPair("Crystal", "Desert") || namedPair("Green", "Desert")
                                 || namedPair("Ice", "Desert") || namedPair("Mars", "Desert") || namedPair("Metal", "Desert")
-                                || namedPair("Ever", "Desert") || namedPair("Ever2", "Desert") || namedPair("Snow", "Desert"));
+                                || namedPair("Ever", "Desert") || namedPair("Ever2", "Desert") || namedPair("Snow", "Desert")
+                                || namedPair("Quag", "Desert"));
                         const bool archiDesert = rule.lowerHeight == 78 && rule.upperHeight == 80 && namedPair("Archi", "Desert");
                         // A land keeps its own coast. Another land's Base-85 beside the water, such as
                         // GreenWorld beside Mars water or Ice water, goes through that land's own ground.
@@ -739,11 +740,7 @@ public:
                         // Base-219 too, but no coastal cliffs, so its water reaches its Base-219 through its Base-85.
                         const bool foreignCoastalCliff = named && !(wa == "Green" && wb == "Green")
                             && (rule.style == TransitionStyle::CoastalCliffDeep || rule.style == TransitionStyle::CoastalCliffShallow);
-                        // Quagmire's ground has no blends with Archipelago's sand or Lava's ground, only through their waters.
-                        const bool quagmireNoBlend = rule.style == TransitionStyle::WorldBlend
-                            && ((rule.lowerHeight == 78 && rule.upperHeight == 85 && namedPair("Archi", "Quag"))
-                                || (rule.lowerHeight == 85 && rule.upperHeight == 86 && namedPair("Quag", "Lava")));
-                        if (evergreenSkip || evergreen2Shallows || noSeaCliff || snowFrozen || metal2Only || foreignCoastalCliff || quagmireNoBlend) {
+                        if (evergreenSkip || evergreen2Shallows || noSeaCliff || snowFrozen || metal2Only || foreignCoastalCliff) {
                             continue;
                         }
                         const bool foreignIceCliff = named && wa != wb && !evergreenCliff && !metalSeaCliff && rule.style == TransitionStyle::Cliff;
@@ -752,7 +749,8 @@ public:
                         const bool lush85 = rule.lowerHeight == 77 && rule.upperHeight == 85
                             && (namedPair("Lush", "Ice") || namedPair("Lush", "Green") || namedPair("Lush", "Mars")
                                 || namedPair("Lush", "Acid") || namedPair("Lush", "Crystal") || namedPair("Lush", "Metal")
-                                || namedPair("Lush", "Ever") || namedPair("Lush", "Ever2") || namedPair("Lush", "Snow"));
+                                || namedPair("Lush", "Ever") || namedPair("Lush", "Ever2") || namedPair("Lush", "Snow")
+                                || namedPair("Lush", "Quag"));
                         const bool lushDesert = rule.lowerHeight == 77 && rule.upperHeight == 80 && namedPair("Lush", "Desert");
                         if (foreignLand || foreignShallow || foreignIceCoast || foreignDesertCoast || foreignIceCliff || foreignWater
                             || (rule.lowerHeight == rule.upperHeight && !same85 && !same0)
@@ -2909,12 +2907,15 @@ inline constexpr std::array<SnowTriLand, 13> kSnowTriLands = {{
     {"Lava", 86}, {"Archi", 78}, {"Lush", 77}, {"Desert", 80}, {"Ever", 85}, {"Ever2", 85},
 }};
 
-// The lands Quagmire's three-way pieces pair it with, in the order their names give them.
-inline constexpr std::array<const char*, 6> kQuagmireTriLands = {"Green", "Mars", "Acid", "Crystal", "Ice", "Metal"};
 struct TriLand {
     const char* world;
     int height;
 };
+// The lands Quagmire's three-way pieces pair it with, with their heights, in the order their names give them.
+inline constexpr std::array<TriLand, 10> kQuagmireTriLands = {{
+    {"Green", 85}, {"Mars", 85}, {"Acid", 85}, {"Crystal", 85}, {"Ice", 85}, {"Metal", 85}, {"Lush", 77},
+    {"Lava", 86}, {"Archi", 78}, {"Desert", 80},
+}};
 // The lands an Evergreen grass shares a three-way cell with, with their heights. Evergreen Base-85-1 is
 // the pivot of any set with both grasses in it, so the Base-85-2 list leaves Base-85-1 out.
 inline constexpr std::array<TriLand, 12> kEvergreenTriLands = {{
@@ -3004,12 +3005,14 @@ inline std::string triBlendName(const BrushGraph& graph, const std::array<int, 4
             }
         }
     }
-    // Quagmire with two of the Base-85 lands it blends into, Quagmire as the pivot and the other two in
+    // Quagmire with two of the lands it blends into, Quagmire as the pivot and the other two in
     // kQuagmireTriLands order: Blend-Tri-Quag-T-Green-L-Mars has Quagmire along the top, GreenWorld at the
     // bottom left and Mars at the bottom right.
     for (std::size_t first = 0; first < kQuagmireTriLands.size(); ++first) {
         for (std::size_t second = first + 1; second < kQuagmireTriLands.size(); ++second) {
-            if (std::string name = triGreenLushName(graph, corners, kQuagmireTriLands[first], kQuagmireTriLands[second], 85, 85, "Quag", 85, "Quag");
+            const TriLand& third = kQuagmireTriLands[first];
+            const TriLand& last = kQuagmireTriLands[second];
+            if (std::string name = triGreenLushName(graph, corners, third.world, last.world, last.height, third.height, "Quag", 85, "Quag");
                 !name.empty()) {
                 return name;
             }

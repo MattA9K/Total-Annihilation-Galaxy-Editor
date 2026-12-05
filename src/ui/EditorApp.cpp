@@ -14578,15 +14578,19 @@ void EditorApp::ensureBrushPaints() {
             wanted.push_back(PartnerWant{"Lush", "Base-77"});
         }
     }
-    // Quagmire Base-85 blends into the Base-85 ground of GreenWorld, Mars, Acid, Crystal, Ice and Metal,
+    // Quagmire Base-85 blends into the Base-85 ground of GreenWorld, Mars, Acid, Crystal, Ice and Metal and the ground of Lush, Lava,
+    // Archipelago and Desert,
     // and those lands blend into it.
-    static constexpr const char* kQuagmirePartners[] = {"GreenWorld", "Mars", "Acid", "Crystal", "Ice", "Metal"};
+    static constexpr PartnerWant kQuagmirePartners[] = {
+        {"GreenWorld", "Base-85"}, {"Mars", "Base-85"}, {"Acid", "Base-85"}, {"Crystal", "Base-85"}, {"Ice", "Base-85"},
+        {"Metal", "Base-85"}, {"Lush", "Base-77"}, {"Lava", "Base-86"}, {"Archipelago", "Base-78"}, {"Desert", "Base-80"},
+    };
     if (lowerText(brushWorld_) == "quagmire") {
-        for (const char* partner : kQuagmirePartners) {
-            wanted.push_back(PartnerWant{partner, "Base-85"});
+        for (const PartnerWant& partner : kQuagmirePartners) {
+            wanted.push_back(partner);
         }
     } else if (std::any_of(std::begin(kQuagmirePartners), std::end(kQuagmirePartners),
-                   [&](const char* partner) { return lowerText(brushWorld_) == lowerText(partner); })) {
+                   [&](const PartnerWant& partner) { return lowerText(brushWorld_) == lowerText(partner.world); })) {
         wanted.push_back(PartnerWant{"Quagmire", "Base-85"});
     }
     // Both Evergreen grasses blend into every Base-85 land, Lava Base-86, Archipelago Base-78, Lush Base-77
@@ -16243,6 +16247,10 @@ void EditorApp::ensureBrushPaints() {
                         }
                     }
                     const BrushPaint* quagmireWater = paintWorldAt("Quag", 0);
+                    rememberTwoWayColour("blend-quaglush-", quagmireLand, paintWorldAt("Lush", 77), quagmireTileIsQuagmire);
+                    rememberTwoWayColour("blend-quaglava-", quagmireLand, paintWorldAt("Lava", 86), quagmireTileIsQuagmire);
+                    rememberTwoWayColour("blend-quagarchi-", quagmireLand, paintWorldAt("Archi", 78), quagmireArchiTileIsQuagmire);
+                    rememberTwoWayColour("blend-quagdesert-", quagmireLand, paintWorldAt("Desert", 80), quagmireDesertTileIsQuagmire);
                     rememberTwoWayColour("blend-waterquaggreen-", quagmireWater, waterOf({"Green", "Ice", "Metal"}, 0), quagmireWaterTileIsQuagmire);
                     rememberTwoWayColour("blend-waterquagdesert-", quagmireWater, waterOf({"Desert", "Archi"}, 0), quagmireWaterTileIsQuagmire);
                     rememberTwoWayColour("blend-waterquagmars-", quagmireWater, paintWorldAt("Mars", 0), quagmireWaterTileIsQuagmire);
