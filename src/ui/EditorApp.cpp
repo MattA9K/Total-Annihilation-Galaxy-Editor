@@ -419,6 +419,8 @@ constexpr const char* kEvergreen2PeakRampButton = "Slope 190-2 to 255-2";
 // Evergreen's cliffs from Base-85-1 up to Base-190-1, and the button for their ramps.
 const std::string kEvergreenPlateauCliffFolder = "Evergreen";
 constexpr const char* kEvergreenPlateauRampButton = "Slope 85-1 to 190-1";
+// Quagmire's ramps from its Base-85 mud up to its Base-242 plateau, shown as Slope 60 to 217.
+constexpr const char* kQuagmireRampButton = "Slope 85 to 242";
 
 bool brushCategoryMatches(std::string_view category, std::string_view world) {
     const std::string left = lowerText(category);
@@ -7104,6 +7106,8 @@ void EditorApp::drawMap() {
                     action = "Click a Base-189 to Base-255 cliff to turn it into a ramp";
                 } else if (brushName_ == kEvergreenPlateauRampButton) {
                     action = "Click a straight Base-85-1 to Base-190-1 cliff to turn it into a ramp";
+                } else if (brushName_ == kQuagmireRampButton) {
+                    action = "Click a straight Base-85 to Base-242 cliff to turn it into a ramp";
                 } else if (brushName_ == kEvergreen2PeakRampButton) {
                     action = "Click a straight Base-190-2 to Base-255-2 cliff to turn it into a ramp";
                 } else if (brushName_ == kEvergreen2RampButton) {
@@ -13611,6 +13615,8 @@ RiverPlan EditorApp::riverPlanAt(int cellX, int cellY, BrushKind kind) {
             family = kSlopeEvergreen2PeakFamily;
         } else if (brushName_ == kEvergreenPlateauRampButton) {
             family = kSlopeEvergreenPlateauFamily;
+        } else if (brushName_ == kQuagmireRampButton) {
+            family = kSlopeQuagmireFamily;
         }
         return planSlope(cellX, cellY, lookup, available, family);
     }
@@ -18349,6 +18355,11 @@ void EditorApp::ensureBrushPaints() {
         if (std::any_of(riverSections_.begin(), riverSections_.end(), [](const RiverSection& river) { return sameRiverKey(river.key, "Single-Snow255-High-B"); })) {
             addRiverButton("Slope 255", "Single-Snow255-High-B-01", BrushKind::Slope);
         }
+    } else if (lowerText(brushWorld_) == "quagmire") {
+        // Quagmire's ramps from Base-85 up to its Base-242 plateau, once the tileset has them.
+        if (std::any_of(riverSections_.begin(), riverSections_.end(), [](const RiverSection& river) { return sameRiverKey(river.key, "Single-Quag-High-B"); })) {
+            addRiverButton(kQuagmireRampButton, "Single-Quag-High-B-01", BrushKind::Slope);
+        }
     } else if (isEvergreenWorld(brushWorld_)) {
         // Evergreen's ramps from Base-85-1 up to Base-190-2, once the tileset has them. Their pieces are numbered too.
         if (std::any_of(riverSections_.begin(), riverSections_.end(), [](const RiverSection& river) { return sameRiverKey(river.key, "Single-190-High-B"); })) {
@@ -19170,6 +19181,8 @@ void EditorApp::drawTileBrush() {
                     hint = "Turn a Base-189 to Base-255 cliff into a ramp\nRamps join the ramps beside them and meet cliffs at the ends";
                 } else if (paint.name == kEvergreenPlateauRampButton) {
                     hint = "Turn a straight Base-85-1 to Base-190-1 cliff into a ramp\nRamps join the ramps beside them into one wide ramp and meet cliffs at the ends";
+                } else if (paint.name == kQuagmireRampButton) {
+                    hint = "Turn a straight Base-85 to Base-242 cliff into a ramp\nRamps join the ramps beside them into one wide ramp and meet cliffs at the ends";
                 } else if (paint.name == kEvergreen2PeakRampButton) {
                     hint = "Turn a straight Base-190-2 to Base-255-2 cliff into a ramp\nEach ramp stays on its own cliff";
                 } else if (paint.name == kEvergreen2RampButton) {

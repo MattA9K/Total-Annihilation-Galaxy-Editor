@@ -36,7 +36,7 @@ inline int shiftedHeight(int height) {
 inline bool heightShiftNamedHeight(int height) {
     switch (height) {
     case 27: case 41: case 65: case 68: case 70: case 75: case 76: case 77: case 78: case 80: case 85: case 86:
-    case 139: case 155: case 170: case 183: case 189: case 190: case 194: case 219: case 230: case 255:
+    case 139: case 155: case 170: case 183: case 189: case 190: case 194: case 219: case 230: case 242: case 255:
         return true;
     default:
         return false;

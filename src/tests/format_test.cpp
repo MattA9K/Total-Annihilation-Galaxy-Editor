@@ -6583,6 +6583,31 @@ void testSlopes() {
     expect(!plateauCrossed.slope(1, 1, plateauKeys, everPlateau).allowed() && !plateauCrossed.slope(2, 1, plateauKeys, everPlateau).allowed()
             && !plateauCrossed.slope(2, 1, everKeys, ever).allowed(),
         "the Base-190-1 ramp button refuses other cliffs and corners, and the Base-190-2 button refuses its cliffs");
+    // Quagmire's Base-85 to Base-242 ramps read its plain Cliff-High cliffs and join into wide ramps along straight cliffs.
+    const int quag = galaxy::kSlopeQuagmireFamily;
+    const auto quagKeys = [](std::string_view key) {
+        return (key.starts_with("Single-Quag-High-") || key.starts_with("Slope-Quag-High-")) && key.find("Low") == std::string_view::npos;
+    };
+    SlopeTestGrid quagWide(6, 3, "Base-85");
+    for (int cx = 1; cx <= 4; ++cx) {
+        quagWide.at(cx, 1) = "Cliff-High-B";
+    }
+    for (int cx = 1; cx <= 4; ++cx) {
+        quagWide.slope(cx, 1, quagKeys, quag);
+    }
+    expect(quagWide.at(1, 1) == "Slope-Quag-High-B-TransitionR" && quagWide.at(2, 1) == "Slope-Quag-High-B" && quagWide.at(3, 1) == "Slope-Quag-High-B"
+            && quagWide.at(4, 1) == "Slope-Quag-High-B-TransitionL",
+        "Quagmire ramps side by side make one wide ramp, got " + quagWide.at(1, 1) + ", " + quagWide.at(2, 1) + ", " + quagWide.at(3, 1) + " and " + quagWide.at(4, 1));
+    SlopeTestGrid quagSingle(3, 3, "Base-85");
+    quagSingle.at(1, 1) = "Cliff-High-L";
+    expect(quagSingle.slope(1, 1, quagKeys, quag).allowed() && quagSingle.at(1, 1) == "Single-Quag-High-L", "a lone Quagmire ramp is a single, got " + quagSingle.at(1, 1));
+    SlopeTestGrid quagCorner(3, 3, "Base-85");
+    quagCorner.at(1, 1) = "Cliff-High-TL";
+    const galaxy::RiverPlan quagCornerRefused = quagCorner.slope(1, 1, quagKeys, quag);
+    expect(!quagCornerRefused.allowed() && quagCornerRefused.reason.find("Base-85 up to Base-242") != std::string::npos,
+        "Quagmire ramps refuse corners");
+    expect(galaxy::shiftedHeightText("Slope 85 to 242") == "Slope 60 to 217" && galaxy::shiftedHeightText("Base-242") == "Base-217",
+        "Quagmire's plateau and ramp button show their real heights");
     SlopeTestGrid everOther(3, 3, "Base-85");
     everOther.at(1, 1) = "Cliff-Other-High-B";
     const galaxy::RiverPlan everOtherRefused = everOther.slope(1, 1, everKeys, ever);

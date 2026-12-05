@@ -313,8 +313,8 @@ struct BrushTransitionRule {
     TransitionStyle style = TransitionStyle::None;
 };
 
-inline const std::array<BrushTransitionRule, 50>& brushTransitionRules() {
-    static const std::array<BrushTransitionRule, 50> rules = {{
+inline const std::array<BrushTransitionRule, 51>& brushTransitionRules() {
+    static const std::array<BrushTransitionRule, 51> rules = {{
         {0, 85, TransitionStyle::Coast},
         {0, 80, TransitionStyle::Coast},
         {27, 77, TransitionStyle::Coast},
@@ -341,6 +341,9 @@ inline const std::array<BrushTransitionRule, 50>& brushTransitionRules() {
         {0, 219, TransitionStyle::CoastalCliffDeep},
         {68, 219, TransitionStyle::CoastalCliffShallow},
         {85, 219, TransitionStyle::Cliff},
+        // Quagmire's Base-85 mud rises to its Base-242 plateau (Base-60 to Base-217 since the sea level moved). No other
+        // land stands at 242.
+        {85, 242, TransitionStyle::Cliff},
         // Evergreen Base-85-1 rises to Base-190-1, and each Base-190 to its Base-255.
         {85, 190, TransitionStyle::Cliff},
         {190, 255, TransitionStyle::Cliff},

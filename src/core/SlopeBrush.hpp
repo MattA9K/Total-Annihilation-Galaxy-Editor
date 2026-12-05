@@ -169,6 +169,17 @@ inline constexpr int kSlopeEvergreen2PeakFamily = 5;
 // Cliff-Ever190-High-B.
 inline constexpr int kSlopeEvergreenPlateauFamily = 6;
 
+// Quagmire's ramps from its Base-85 mud up to its Base-242 plateau: Single-Quag-High-B and the other three straight edges,
+// from Quagmire-2.hpi's Ramps and Hills, with the run ends it draws (Slope-Quag-High-B-TransitionL and -R). The run middles,
+// Slope-Quag-High-B and the rest, were spliced from the two ends' open sides, so ramps side by side join into one wide
+// ramp; corners are refused. Its cliffs are the only ones in folder Quagmire and keep the plain Cliff-High names.
+inline constexpr int kSlopeQuagmireFamily = 7;
+
+// Families whose ramps only follow straight cliffs, joined into wide ramps by middles made from straight pieces.
+inline bool slopeStraightRuns(int family) {
+    return family == kSlopeEvergreenPlateauFamily || family == kSlopeQuagmireFamily;
+}
+
 // Families with a one-sided piece for each arm of a corner, and a single low corner of their own.
 inline bool slopeCornerRuns(int family) {
     return family == 202 || family == kSlopeSnowFamily || family == kSlopeEvergreenFamily || family == kSlopeSnowPeakFamily
@@ -205,6 +216,8 @@ inline std::string slopeQualify(std::string name, int family) {
         name.insert(dash + 1, lowered ? "stone255-" : "Stone255-");
     } else if (family == kSlopeEvergreenPlateauFamily) {
         name.insert(dash + 1, lowered ? "ever190-" : "Ever190-");
+    } else if (family == kSlopeQuagmireFamily) {
+        name.insert(dash + 1, lowered ? "quag-" : "Quag-");
     } else {
         name.insert(dash + 1, std::to_string(family) + "-");
     }
@@ -408,6 +421,9 @@ inline RiverPlan planSlope(int x, int y, const RiverLookup& lookup, const std::f
         } else if (family == kSlopeEvergreenPlateauFamily) {
             text = std::string("Ramps cannot go on ") + (cell.label.empty() ? "this tile" : cell.label);
             range = "\nRamps only go on straight cliffs from Base-85-1 up to Base-190-1";
+        } else if (family == kSlopeQuagmireFamily) {
+            text = std::string("Ramps cannot go on ") + (cell.label.empty() ? "this tile" : cell.label);
+            range = "\nRamps only go on straight cliffs from Base-85 up to Base-242";
         }
         text += range;
         plan.reason = std::move(text);
@@ -415,10 +431,12 @@ inline RiverPlan planSlope(int x, int y, const RiverLookup& lookup, const std::f
     }
     // Evergreen's Base-85-1 to Base-190-1 ramps run along straight cliffs only (their wide pieces were made from the
     // straight singles), so any corner is refused up front.
-    if (family == kSlopeEvergreenPlateauFamily && !slopeStraight(here.mask)) {
+    // Quagmire's Base-85 to Base-242 ramps likewise.
+    if (slopeStraightRuns(family) && !slopeStraight(here.mask)) {
         const RiverCell cell = lookup(x, y);
         plan.reason = std::string("Ramps cannot go on ") + (cell.label.empty() ? "this corner" : cell.label)
-            + "\nRamps only go on straight cliffs from Base-85-1 up to Base-190-1";
+            + (family == kSlopeQuagmireFamily ? "\nRamps only go on straight cliffs from Base-85 up to Base-242"
+                                              : "\nRamps only go on straight cliffs from Base-85-1 up to Base-190-1");
         return plan;
     }
     if (slopeClosedRuns(family) && slopeCornerCount(here.mask) == 1) {
