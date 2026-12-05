@@ -616,13 +616,7 @@ Two neighbouring nodes of different ground need a **transition piece** in the ti
 **Land beside land.** These plains blend into each other:
 
 - `GREENWORLD_BASE-60`, `MARS_BASE-60`, `ICE_BASE-60`, `CRYSTAL_BASE-60`, `ACID_BASE-60`, `METAL_BASE-60`, `QUAGMIRE_BASE-60`, `EVERGREEN_BASE-60`, `EVERGREEN2_BASE-60`, `SNOWYEVERGREEN_BASE-60`, `LAVA_BASE-61`, `LUSH_BASE-52`, `ARCHIPELAGO_BASE-53` and `DESERT_BASE-55`.
-- Almost every pair of them blends. These pairs do not:
-  - `QUAGMIRE_BASE-60` with `DESERT_BASE-55`
-  - `QUAGMIRE_BASE-60` with `LUSH_BASE-52`
-  - `QUAGMIRE_BASE-60` with `ARCHIPELAGO_BASE-53`
-  - `QUAGMIRE_BASE-60` with `LAVA_BASE-61`
-
-  Painting `QUAGMIRE_BASE-60` against Archipelago sand or Lava ground still works: the brush puts a ring of water between them, because their waters do blend. If you don't want that moat, keep them apart with a plain both blend with, such as `GREENWORLD_BASE-60`.
+- Every pair of them blends.
 
 **Plateaus, shallows and cliffs never cross worlds.** A `GREENWORLD_BASE-194` plateau must stand on GreenWorld ground, `DESERT_BASE-43` shallows must sit in Desert ground or water, and so on. Here is how the cross-world plains reach water:
 
